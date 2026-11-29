@@ -9,7 +9,7 @@ function initialize() {
   document.write(html.replace(/<script>[\s\S]*?<\/script>/g, ""));
   document.close();
   // Execute the actual uploaded scripts, with their original DOM and shared scope.
-  return new Function(`${scripts}\nreturn { restoreSavedOrderState, getNotificationHistory, getStoredDeliveryAddress, saveDeliveryAddress, openNotificationComposer, trackingEvents, readOrderState, setStoredDeliveryAddress, savePaymentStatus, getCurrentPaymentStatus };`)() as {
+  return new Function(`${scripts}\nreturn { restoreSavedOrderState, getNotificationHistory, getStoredDeliveryAddress, saveDeliveryAddress, openNotificationComposer, trackingEvents, readOrderState, setStoredDeliveryAddress, savePaymentStatus, getCurrentPaymentStatus, openOrdersList, openCustomerDetails, openProductDetails, openOrderCancellation, openShipmentModal, createShipment, orderDocumentData };`)() as {
     restoreSavedOrderState: () => void;
     getNotificationHistory: () => unknown[];
     getStoredDeliveryAddress: () => Record<string, string>;
@@ -20,6 +20,13 @@ function initialize() {
     setStoredDeliveryAddress: (address: Record<string, string>) => void;
     savePaymentStatus: () => void;
     getCurrentPaymentStatus: () => string;
+    openOrdersList: (event: { preventDefault: () => void }) => void;
+    openCustomerDetails: (event: { preventDefault: () => void }) => void;
+    openProductDetails: (event: { preventDefault: () => void; currentTarget: { textContent: string } }) => void;
+    openOrderCancellation: () => void;
+    openShipmentModal: () => void;
+    createShipment: () => void;
+    orderDocumentData: { shipments: Array<Record<string, unknown>> };
   };
 }
 
@@ -80,5 +87,85 @@ describe("Uploaded order JavaScript regressions", () => {
     const payment: unknown = JSON.parse(localStorage.getItem("sholok_order_state_#SHL-20260820-00453_payment") ?? "null");
     expect(payment).toMatchObject({ status: "Partially Paid", amount: 100, note: "Collection recorded" });
     expect(app.getCurrentPaymentStatus()).toBe("Partially Paid");
+  });
+
+  it("opens the cancellation workflow with Cancelled selected", () => {
+    const app = initialize();
+    app.openOrderCancellation();
+    expect(document.getElementById("orderStatusModal")?.classList.contains("active")).toBe(true);
+    expect(document.querySelector<HTMLSelectElement>("#orderStatusSelect")?.value).toBe("Cancelled");
+    expect(document.querySelector<HTMLTextAreaElement>("#orderNotificationMessage")?.value).toContain("has been cancelled");
+  });
+
+  it("opens a local orders list instead of using browser history", () => {
+    const app = initialize();
+    const preventDefault = vi.fn();
+    app.openOrdersList({ preventDefault });
+    expect(preventDefault).toHaveBeenCalledOnce();
+    expect(document.getElementById("orderDocTitle")?.textContent).toBe("Orders");
+    expect(document.getElementById("orderDocBody")?.textContent).toContain("SHL-20260820-00453");
+    expect(document.getElementById("orderDocumentModal")?.classList.contains("show")).toBe(true);
+  });
+
+  it("opens local customer details without a missing customer page", () => {
+    const app = initialize();
+    const preventDefault = vi.fn();
+    app.openCustomerDetails({ preventDefault });
+    expect(preventDefault).toHaveBeenCalledOnce();
+    expect(document.getElementById("orderDocTitle")?.textContent).toBe("Customer — Hasina Begum");
+    expect(document.getElementById("orderDocBody")?.textContent).toContain("CUS-000245");
+  });
+
+  it("opens the selected product's local details", () => {
+    const app = initialize();
+    const preventDefault = vi.fn();
+    app.openProductDetails({ preventDefault, currentTarget: { textContent: "Wireless Earbuds" } });
+    expect(preventDefault).toHaveBeenCalledOnce();
+    expect(document.getElementById("orderDocTitle")?.textContent).toBe("Product Details");
+    expect(document.getElementById("orderDocBody")?.textContent).toContain("EAR-200-106");
+    expect(document.getElementById("orderDocBody")?.textContent).toContain("Tech World");
+  });
+
+  it("disables products that are already assigned to shipments", () => {
+    const app = initialize();
+    app.openShipmentModal();
+    const inputs = Array.from(document.querySelectorAll<HTMLInputElement>('.selector-product input[type="checkbox"]'));
+    expect(inputs).toHaveLength(8);
+    expect(inputs.every(input => input.disabled && !input.checked)).toBe(true);
+  });
+
+  it("uses the shipment form values when creating a shipment", () => {
+    const app = initialize();
+    app.orderDocumentData.shipments.length = 0;
+    const values: Record<string, string> = {
+      shipmentSource: "Tech World",
+      shipmentType: "Vendor Fulfillment",
+      shipmentWeight: "1.5",
+      shipmentPackages: "3",
+      shipmentDeliveryDate: "2026-12-01",
+      shipmentCourier: "RedX",
+      shipmentTrackingNumber: "TRACK-123",
+      shipmentDeliveryInstructions: "Call before delivery"
+    };
+    for (const [id, value] of Object.entries(values)) {
+      const field = document.getElementById(id);
+      if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement)) throw new Error(`Missing field ${id}`);
+      field.value = value;
+    }
+    const selected = document.querySelector<HTMLInputElement>('.selector-product input[value="Wireless Earbuds"]');
+    if (!selected) throw new Error("Wireless Earbuds selector missing");
+    selected.checked = true;
+    app.createShipment();
+    expect(app.orderDocumentData.shipments).toHaveLength(1);
+    expect(app.orderDocumentData.shipments[0]).toMatchObject({
+      source: "Tech World",
+      type: "Vendor Fulfillment",
+      weight: "1.5 KG",
+      packages: "3 Packages",
+      eta: "2026-12-01",
+      courier: "RedX",
+      tracking: "TRACK-123",
+      deliveryInstructions: "Call before delivery"
+    });
   });
 });

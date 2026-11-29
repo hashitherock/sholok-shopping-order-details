@@ -2070,7 +2070,7 @@ select,input,textarea{font:inherit;max-width:100%}
 ===================================================== -->
 
 <nav class="breadcrumb" aria-label="Breadcrumb">
-    <a href="#" onclick="event.preventDefault(); history.back();">Orders</a>
+    <a href="#orders" onclick="openOrdersList(event)">Orders</a>
     <span>/</span>
     <span class="current" aria-current="page">Order Details</span>
 </nav>
@@ -2150,7 +2150,7 @@ select,input,textarea{font:inherit;max-width:100%}
                 ↕ Change Status
             </button>
 
-            <button type="button" class="btn btn-danger">
+            <button type="button" class="btn btn-danger" onclick="openOrderCancellation()">
                 Cancel Order
             </button>
 
@@ -2169,7 +2169,7 @@ select,input,textarea{font:inherit;max-width:100%}
             </span>
 
             <span class="meta-value">
-                <a href="customer-details.html?customer=Hasina%20Begum" class="customer-link">Hasina Begum</a>
+                <a href="#customer-CUS-000245" onclick="openCustomerDetails(event)" class="customer-link">Hasina Begum</a>
             </span>
         </div>
 
@@ -2268,7 +2268,7 @@ select,input,textarea{font:inherit;max-width:100%}
                     </span>
 
                     <div class="info-value">
-                        <a href="customer-details.html?customer=Hasina%20Begum" class="customer-link">Hasina Begum</a>
+                        <a href="#customer-CUS-000245" onclick="openCustomerDetails(event)" class="customer-link">Hasina Begum</a>
                     </div>
                 </div>
 
@@ -2364,7 +2364,7 @@ select,input,textarea{font:inherit;max-width:100%}
                     </span>
 
                     <div class="info-value">
-                        <a href="customer-details.html?customer=Hasina%20Begum" class="customer-link">Hasina Begum</a>
+                        <a href="#customer-CUS-000245" onclick="openCustomerDetails(event)" class="customer-link">Hasina Begum</a>
                     </div>
 
                 </div>
@@ -3072,7 +3072,7 @@ select,input,textarea{font:inherit;max-width:100%}
 
                         <div class="shipment-product-row">
 
-                            <a href="product-details.html?product=Women%E2%80%99s%20Premium%20Lawn%20Dress" class="shipment-product-name product-link">Women’s Premium Lawn Dress</a>
+                            <a href="#product-WCL-3PC-201" onclick="openProductDetails(event)" class="shipment-product-name product-link">Women’s Premium Lawn Dress</a>
 
                             <span class="shipment-product-qty">
                                 Qty: 2
@@ -3083,7 +3083,7 @@ select,input,textarea{font:inherit;max-width:100%}
 
                         <div class="shipment-product-row">
 
-                            <a href="product-details.html?product=Matte%20Lipstick%20Set%20%E2%80%94%206%20Shades" class="shipment-product-name product-link">Matte Lipstick Set — 6 Shades</a>
+                            <a href="#product-BEAUTY-LIP-202" onclick="openProductDetails(event)" class="shipment-product-name product-link">Matte Lipstick Set — 6 Shades</a>
 
                             <span class="shipment-product-qty">
                                 Qty: 1
@@ -3094,7 +3094,7 @@ select,input,textarea{font:inherit;max-width:100%}
 
                         <div class="shipment-product-row">
 
-                            <a href="product-details.html?product=Women%E2%80%99s%20Handbag%20%E2%80%94%20Premium%20Leather" class="shipment-product-name product-link">Women’s Handbag — Premium Leather</a>
+                            <a href="#product-BAG-WOM-203" onclick="openProductDetails(event)" class="shipment-product-name product-link">Women’s Handbag — Premium Leather</a>
 
                             <span class="shipment-product-qty">
                                 Qty: 2
@@ -3105,7 +3105,7 @@ select,input,textarea{font:inherit;max-width:100%}
 
                         <div class="shipment-product-row">
 
-                            <a href="product-details.html?product=Herbal%20Shampoo%20400ml" class="shipment-product-name product-link">Herbal Shampoo 400ml</a>
+                            <a href="#product-SHAMP-400-104" onclick="openProductDetails(event)" class="shipment-product-name product-link">Herbal Shampoo 400ml</a>
 
                             <span class="shipment-product-qty">
                                 Qty: 1
@@ -3116,7 +3116,7 @@ select,input,textarea{font:inherit;max-width:100%}
 
                         <div class="shipment-product-row">
 
-                            <a href="product-details.html?product=Vitamin%20C%20Brightening%20Serum%2030ml" class="shipment-product-name product-link">Vitamin C Brightening Serum 30ml</a>
+                            <a href="#product-SERUM-30-205" onclick="openProductDetails(event)" class="shipment-product-name product-link">Vitamin C Brightening Serum 30ml</a>
 
                             <span class="shipment-product-qty">
                                 Qty: 2
@@ -3279,7 +3279,7 @@ select,input,textarea{font:inherit;max-width:100%}
 
                         <div class="shipment-product-row">
 
-                            <a href="product-details.html?product=Men's%20Premium%20Casual%20Shirt" class="shipment-product-name product-link">Men's Premium Casual Shirt</a>
+                            <a href="#product-SHIRT-XL-102" onclick="openProductDetails(event)" class="shipment-product-name product-link">Men's Premium Casual Shirt</a>
 
                             <span class="shipment-product-qty">
                                 Qty: 1
@@ -3290,7 +3290,7 @@ select,input,textarea{font:inherit;max-width:100%}
 
                         <div class="shipment-product-row">
 
-                            <a href="product-details.html?product=Men's%20Denim%20Jeans" class="shipment-product-name product-link">Men's Denim Jeans</a>
+                            <a href="#product-JEANS-34-103" onclick="openProductDetails(event)" class="shipment-product-name product-link">Men's Denim Jeans</a>
 
                             <span class="shipment-product-qty">
                                 Qty: 1
@@ -3453,7 +3453,7 @@ select,input,textarea{font:inherit;max-width:100%}
 
                         <div class="shipment-product-row">
 
-                            <a href="product-details.html?product=Wireless%20Earbuds" class="shipment-product-name product-link">Wireless Earbuds</a>
+                            <a href="#product-EAR-200-106" onclick="openProductDetails(event)" class="shipment-product-name product-link">Wireless Earbuds</a>
 
                             <span class="shipment-product-qty">
                                 Qty: 1
@@ -4253,11 +4253,11 @@ select,input,textarea{font:inherit;max-width:100%}
 
             <div class="form-group">
 
-                <label class="form-label">
+                <label class="form-label" for="shipmentSource">
                     Fulfillment Source
                 </label>
 
-                <select class="form-control">
+                <select id="shipmentSource" class="form-control">
 
                     <option>
                         Sholok Warehouse #01
@@ -4282,11 +4282,11 @@ select,input,textarea{font:inherit;max-width:100%}
 
             <div class="form-group">
 
-                <label class="form-label">
+                <label class="form-label" for="shipmentType">
                     Shipment Type
                 </label>
 
-                <select class="form-control">
+                <select id="shipmentType" class="form-control">
 
                     <option>
                         Sholok Fulfillment
@@ -4303,14 +4303,17 @@ select,input,textarea{font:inherit;max-width:100%}
 
             <div class="form-group">
 
-                <label class="form-label">
+                <label class="form-label" for="shipmentWeight">
                     Shipment Weight
                 </label>
 
-                <input aria-label="e.g. 5.5"
+                <input aria-label="Shipment weight in kilograms"
+                    id="shipmentWeight"
                     type="number"
                     class="form-control"
                     placeholder="e.g. 5.5"
+                    min="0"
+                    step="0.1"
                 >
 
             </div>
@@ -4318,15 +4321,17 @@ select,input,textarea{font:inherit;max-width:100%}
 
             <div class="form-group">
 
-                <label class="form-label">
+                <label class="form-label" for="shipmentPackages">
                     Number of Packages
                 </label>
 
                 <input
+                    id="shipmentPackages"
                     type="number"
                     class="form-control"
                     value="1"
                     min="1"
+                    step="1"
                 >
 
             </div>
@@ -4334,11 +4339,12 @@ select,input,textarea{font:inherit;max-width:100%}
 
             <div class="form-group">
 
-                <label class="form-label">
+                <label class="form-label" for="shipmentDeliveryDate">
                     Delivery Date
                 </label>
 
                 <input
+                    id="shipmentDeliveryDate"
                     type="date"
                     class="form-control"
                 >
@@ -4348,11 +4354,11 @@ select,input,textarea{font:inherit;max-width:100%}
 
             <div class="form-group">
 
-                <label class="form-label">
+                <label class="form-label" for="shipmentCourier">
                     Courier / Delivery Partner
                 </label>
 
-                <select class="form-control">
+                <select id="shipmentCourier" class="form-control">
 
                     <option>
                         Select Courier
@@ -4381,11 +4387,12 @@ select,input,textarea{font:inherit;max-width:100%}
 
             <div class="form-group">
 
-                <label class="form-label">
+                <label class="form-label" for="shipmentTrackingNumber">
                     Tracking Number
                 </label>
 
                 <input aria-label="Enter tracking number"
+                    id="shipmentTrackingNumber"
                     type="text"
                     class="form-control"
                     placeholder="Enter tracking number"
@@ -4396,11 +4403,12 @@ select,input,textarea{font:inherit;max-width:100%}
 
             <div class="form-group full">
 
-                <label class="form-label">
+                <label class="form-label" for="shipmentDeliveryInstructions">
                     Delivery Instructions
                 </label>
 
                 <input aria-label="Optional delivery instructions"
+                    id="shipmentDeliveryInstructions"
                     type="text"
                     class="form-control"
                     placeholder="Optional delivery instructions"
@@ -4738,7 +4746,7 @@ select,input,textarea{font:inherit;max-width:100%}
             <div class="modal-icon">🔔</div>
             <div>
                 <h2 class="modal-title">Customer Notification</h2>
-                <div class="card-subtitle">Send an update to <a href="customer-details.html?customer=Hasina%20Begum" class="customer-link">Hasina Begum</a></div>
+                <div class="card-subtitle">Send an update to <a href="#customer-CUS-000245" onclick="openCustomerDetails(event)" class="customer-link">Hasina Begum</a></div>
             </div>
         </div>
         <button type="button" class="modal-close" aria-label="Close" onclick="closeNotificationModal()">×</button>
@@ -4803,6 +4811,8 @@ select,input,textarea{font:inherit;max-width:100%}
 <div
     class="toast"
     id="toast"
+    role="status"
+    aria-live="polite"
 >
     Shipment created successfully.
 </div>
@@ -5175,10 +5185,78 @@ function formatNotificationDate(value) {
 }
 
 /* =========================================================
+   LOCAL NAVIGATION PREVIEWS
+   ========================================================= */
+
+function openLocalDocument(type, title, icon, content) {
+    currentOrderDocumentType = type;
+    currentShipmentDocumentId = null;
+    document.getElementById('orderDocIcon').textContent = icon;
+    document.getElementById('orderDocTitle').textContent = title;
+    document.getElementById('orderDocBody').innerHTML = content;
+    document.getElementById('orderDocumentModal').classList.add('show');
+    document.body.style.overflow = 'hidden';
+}
+
+function openOrdersList(event) {
+    event?.preventDefault();
+    const content = '<div class="shipment-doc-list"><div class="shipment-doc-intro"><strong>Orders</strong><span>Locally available order records</span></div>' +
+        '<div class="shipment-doc-card"><div><div class="shipment-doc-number">' + escapeHtml(ORDER_ID) + '</div>' +
+        '<div class="shipment-doc-id">' + escapeHtml(orderDocumentData.customer) + ' · August 20, 2026 at 10:30 AM</div>' +
+        '<div class="shipment-doc-source">' + escapeHtml(currentOrderStatus) + ' · ' + escapeHtml(getCurrentPaymentStatus()) + ' · ' + money(getGrandTotal()) + '</div></div>' +
+        '<div class="shipment-doc-actions"><button class="doc-btn primary" type="button" onclick="closeOrderDocument()">View Order</button></div></div></div>';
+    openLocalDocument('orders', 'Orders', '🧾', content);
+}
+
+function openCustomerDetails(event) {
+    event?.preventDefault();
+    const address = getStoredDeliveryAddress();
+    const content = '<div class="shipment-detail-grid"><div class="shipment-detail-box"><h4>Customer Information</h4>' +
+        '<div class="detail-row"><span>Name</span><strong>' + escapeHtml(orderDocumentData.customer) + '</strong></div>' +
+        '<div class="detail-row"><span>Customer ID</span><strong>' + escapeHtml(orderDocumentData.customerId) + '</strong></div>' +
+        '<div class="detail-row"><span>Mobile</span><strong>' + escapeHtml(address.mobile) + '</strong></div>' +
+        '<div class="detail-row"><span>Email</span><strong>' + escapeHtml(orderDocumentData.email) + '</strong></div></div>' +
+        '<div class="shipment-detail-box"><h4>Delivery & Order</h4><div class="detail-row"><span>Recipient</span><strong>' + escapeHtml(address.recipient) + '</strong></div>' +
+        '<div class="detail-row"><span>Address</span><strong>' + deliveryAddressDocumentHtml(address) + '</strong></div>' +
+        '<div class="detail-row"><span>Current Order</span><strong>' + escapeHtml(ORDER_ID) + '</strong></div>' +
+        '<div class="detail-row"><span>Order Status</span><strong>' + escapeHtml(currentOrderStatus) + '</strong></div></div></div>';
+    openLocalDocument('customer', 'Customer — ' + orderDocumentData.customer, '👤', content);
+}
+
+function openProductDetails(event) {
+    event?.preventDefault();
+    const name = event?.currentTarget?.textContent.trim() || '';
+    const product = orderDocumentData.products.find(item => item.name === name);
+    if (!product) { showToast('Product details could not be found.'); return; }
+    const shipment = orderDocumentData.shipments.find(item => item.products.some(itemProduct => itemProduct.name === product.name));
+    const content = '<div class="shipment-detail-box"><h4>' + escapeHtml(product.name) + '</h4>' +
+        '<div class="detail-row"><span>SKU</span><strong>' + escapeHtml(product.sku) + '</strong></div>' +
+        '<div class="detail-row"><span>Variant</span><strong>' + escapeHtml(product.variant) + '</strong></div>' +
+        '<div class="detail-row"><span>Unit Price</span><strong>' + money(product.price) + '</strong></div>' +
+        '<div class="detail-row"><span>Ordered Quantity</span><strong>' + Number(product.qty) + '</strong></div>' +
+        '<div class="detail-row"><span>Line Total</span><strong>' + money(product.price * product.qty) + '</strong></div>' +
+        '<div class="detail-row"><span>Fulfillment Source</span><strong>' + escapeHtml(shipment?.source || 'Unassigned') + '</strong></div>' +
+        '<div class="detail-row"><span>Shipment</span><strong>' + escapeHtml(shipment?.id || 'Not assigned') + '</strong></div></div>';
+    openLocalDocument('product', 'Product Details', '🏷', content);
+}
+
+/* =========================================================
    CREATE SHIPMENT
    ========================================================= */
 
+function updateShipmentProductAvailability() {
+    const assigned = new Set(orderDocumentData.shipments.flatMap(shipment => (shipment.products || []).map(product => product.name)));
+    document.querySelectorAll('.selector-product input[type="checkbox"]').forEach(input => {
+        const isAssigned = assigned.has(input.value);
+        input.disabled = isAssigned;
+        if (isAssigned) input.checked = false;
+        input.closest('.selector-product')?.classList.toggle('product-assigned', isAssigned);
+    });
+    updateSelectedCount();
+}
+
 function openShipmentModal() {
+    updateShipmentProductAvailability();
     document.getElementById("shipmentModal").classList.add("active");
     document.body.style.overflow = "hidden";
 }
@@ -5209,7 +5287,7 @@ function updateSelectedCount() {
 
 function createShipment() {
     const selectedInputs = Array.from(document.querySelectorAll('.selector-product input[type="checkbox"]:checked'));
-    if (!selectedInputs.length) { showToast('Please select at least one product.'); return; }
+    if (!selectedInputs.length) { showToast('Please select at least one unassigned product.'); return; }
     const selectedNames = selectedInputs.map(input => input.value);
     const alreadyAssigned = new Set(orderDocumentData.shipments.flatMap(sh => (sh.products||[]).map(p=>p.name)));
     const duplicate = selectedNames.filter(name => alreadyAssigned.has(name));
@@ -5219,20 +5297,31 @@ function createShipment() {
     }
     const products = orderDocumentData.products.filter(p => selectedNames.includes(p.name)).map(p=>({...p}));
     if (!products.length) { showToast('Selected product details could not be found.'); return; }
+
+    const source = document.getElementById('shipmentSource')?.value || 'Sholok Warehouse #01';
+    const type = document.getElementById('shipmentType')?.value || 'Sholok Fulfillment';
+    const rawWeight = document.getElementById('shipmentWeight')?.value.trim() || '';
+    const weight = rawWeight === '' ? null : Number(rawWeight);
+    const packageCount = Number(document.getElementById('shipmentPackages')?.value || 1);
+    const deliveryDate = document.getElementById('shipmentDeliveryDate')?.value || '';
+    const courierChoice = document.getElementById('shipmentCourier')?.value || '';
+    const courier = courierChoice && courierChoice !== 'Select Courier' ? courierChoice : 'Pending';
+    const enteredTracking = document.getElementById('shipmentTrackingNumber')?.value.trim() || '';
+    const deliveryInstructions = document.getElementById('shipmentDeliveryInstructions')?.value.trim() || '';
+
+    if (weight !== null && (!Number.isFinite(weight) || weight < 0)) {
+        showToast('Enter a valid non-negative shipment weight.'); return;
+    }
+    if (!Number.isInteger(packageCount) || packageCount < 1) {
+        showToast('Number of packages must be a whole number of at least 1.'); return;
+    }
+
     const number = orderDocumentData.shipments.length + 1;
     const id = ORDER_ID.replace(/^#/, '').replace(/^SHL-/, 'SHP-') + '-' + number;
-    const sourceByName = {};
-    document.querySelectorAll('.selector-product').forEach(row => {
-        const input=row.querySelector('input[type="checkbox"]');
-        const meta=row.querySelector('.selector-meta');
-        if(input && meta) sourceByName[input.value]=(meta.textContent.match(/·\s*([^·]+)$/)||[])[1]?.trim() || 'Sholok Warehouse #01';
-    });
-    const sources = Array.from(new Set(products.map(p=>sourceByName[p.name]||'Sholok Warehouse #01')));
-    const source = sources.length===1 ? sources[0] : 'Multiple Fulfillment Sources';
     const shipment = {
-        id, source, status:'Preparing', tracking:makeTrackingCode('SHL'), courier:'Pending',
-        weight:'Pending', packages: products.length + (products.length===1?' Package':' Packages'),
-        dispatchDate:'Pending', eta:'To be confirmed', deliveryCharge:0, products
+        id, source, type, status:'Preparing', tracking:enteredTracking || makeTrackingCode('SHL'), courier,
+        weight:weight === null ? 'Pending' : weight + ' KG', packages:packageCount + (packageCount===1?' Package':' Packages'),
+        dispatchDate:'Pending', eta:deliveryDate || 'To be confirmed', deliveryCharge:0, deliveryInstructions, products
     };
     orderDocumentData.shipments.push(shipment);
     const container=document.querySelector('.shipments');
@@ -5242,10 +5331,10 @@ function createShipment() {
     card.setAttribute('data-shipment-id', id);
     card.setAttribute('data-shipment-status','Preparing');
     const idEl=card.querySelector('.shipment-id'); if(idEl) idEl.textContent='Shipment #'+id;
-    const typeEl=card.querySelector('.shipment-type'); if(typeEl) typeEl.textContent='New Shipment';
+    const typeEl=card.querySelector('.shipment-type'); if(typeEl) typeEl.textContent=type;
     const badge=card.querySelector('.shipment-status-badge'); if(badge){badge.className='shipment-status-badge status status-'+statusClass('Preparing');badge.textContent='Preparing';badge.setAttribute('data-status','Preparing');}
     const values=card.querySelectorAll('.shipment-info-value');
-    const replacements=[source,'Pending',shipment.packages,'৳0','Pending',shipment.tracking,'Pending','To be confirmed'];
+    const replacements=[shipment.source,shipment.weight,shipment.packages,money(shipment.deliveryCharge),shipment.courier,shipment.tracking,shipment.dispatchDate,shipment.eta];
     values.forEach((el,i)=>{ if(replacements[i]!==undefined) el.textContent=replacements[i]; });
     const productsBox=card.querySelector('.shipment-products');
     if(productsBox){
@@ -5264,6 +5353,17 @@ function createShipment() {
 /* =========================================================
    ORDER STATUS + CUSTOMER NOTIFICATION
    ========================================================= */
+
+function openOrderCancellation() {
+    if (currentOrderStatus === 'Cancelled') { showToast('This order is already cancelled.'); return; }
+    if (!validStatusTransition('order', currentOrderStatus, 'Cancelled')) {
+        showToast('This order cannot be cancelled from its current status: ' + currentOrderStatus + '.'); return;
+    }
+    openOrderStatusModal();
+    document.getElementById('orderStatusSelect').value = 'Cancelled';
+    document.getElementById('orderNotificationMessage').value = 'Your Sholok order ' + ORDER_ID + ' has been cancelled.';
+    previewOrderStatus();
+}
 
 function openOrderStatusModal() {
     document.getElementById("orderStatusModal").classList.add("active");
@@ -5658,22 +5758,87 @@ document.addEventListener("DOMContentLoaded", function() {
 
     renderNotificationHistory();
     calculateOrderTotals();
+    updateShipmentProductAvailability();
+    initializeModalAccessibility();
 
     // Shipment Change Status buttons use their explicit shipment ID/status
     // so each button always opens the correct shipment.
 
 });
 
-document.addEventListener("keydown", function(event) {
-    if (event.key !== "Escape") return;
-
-    ["closeShipmentModal","closeOrderStatusModal","closeShipmentStatusModal","closePaymentModal",
-     "closeNotificationModal","closeNotificationResultModal","closeDeliveryAddressModal",
-     "closeShipmentDetailsModal","closeShipmentTrackingModal","closeOrderDocument"]
-        .forEach(function(name){
-            try { if (typeof window[name] === "function") window[name](); }
-            catch (err) { console.warn(name + " failed", err); }
+/* Keep keyboard focus inside the topmost dialog and restore it on close. */
+const modalFocusReturns = new Map();
+function openModalElements() {
+    return Array.from(document.querySelectorAll('.modal-overlay.active, .doc-modal-overlay.show'));
+}
+function modalFocusableElements(modal) {
+    return Array.from(modal.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+}
+function closeTopModal(modal) {
+    const closeActions = {
+        shipmentModal: closeShipmentModal,
+        orderStatusModal: closeOrderStatusModal,
+        shipmentStatusModal: closeShipmentStatusModal,
+        paymentModal: closePaymentModal,
+        deliveryAddressModal: closeDeliveryAddressModal,
+        notificationModal: closeNotificationModal,
+        shipmentDetailsModal: closeShipmentDetailsModal,
+        shipmentTrackingModal: closeShipmentTrackingModal,
+        orderDocumentModal: closeOrderDocument,
+        notificationResultModal: closeNotificationResultModal
+    };
+    closeActions[modal.id]?.();
+}
+function initializeModalAccessibility() {
+    const modals = Array.from(document.querySelectorAll('.modal-overlay, .doc-modal-overlay'));
+    modals.forEach(modal => {
+        const title = modal.querySelector('.modal-title, .doc-modal-title');
+        if (title) {
+            if (!title.id) title.id = modal.id + 'Title';
+            modal.setAttribute('aria-labelledby', title.id);
+        }
+    });
+    const observer = new MutationObserver(() => {
+        const openModals = openModalElements();
+        openModals.forEach(modal => {
+            if (!modalFocusReturns.has(modal)) modalFocusReturns.set(modal, document.activeElement);
         });
+        modalFocusReturns.forEach((returnFocus, modal) => {
+            if (openModals.includes(modal)) return;
+            modalFocusReturns.delete(modal);
+            if (!openModals.length && returnFocus instanceof HTMLElement && returnFocus.isConnected) returnFocus.focus();
+        });
+        document.body.style.overflow = openModals.length ? 'hidden' : '';
+        const topModal = openModals[openModals.length - 1];
+        if (topModal && !topModal.contains(document.activeElement)) {
+            const firstControl = modalFocusableElements(topModal)[0];
+            if (firstControl instanceof HTMLElement) firstControl.focus();
+        }
+    });
+    modals.forEach(modal => observer.observe(modal, { attributes:true, attributeFilter:['class'] }));
+}
+
+document.addEventListener("keydown", function(event) {
+    const openModals = openModalElements();
+    const topModal = openModals[openModals.length - 1];
+    if (!topModal) return;
+
+    if (event.key === "Escape") {
+        event.preventDefault();
+        closeTopModal(topModal);
+        return;
+    }
+    if (event.key !== "Tab") return;
+
+    const controls = modalFocusableElements(topModal);
+    if (!controls.length) { event.preventDefault(); return; }
+    const first = controls[0];
+    const last = controls[controls.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault(); last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault(); first.focus();
+    }
 });
 
 
@@ -5702,7 +5867,7 @@ function openShipmentDetailsModal(id){
     document.getElementById('shipmentDetailsBody').innerHTML=`
       <div class="shipment-detail-grid">
         <div class="shipment-detail-box"><h4>Shipment Information</h4><div class="detail-row"><span>Shipment ID</span><strong>${s.id}</strong></div><div class="detail-row"><span>Order ID</span><strong>${orderDocumentData.orderId}</strong></div><div class="detail-row"><span>Fulfillment</span><strong>${s.source}</strong></div><div class="detail-row"><span>Status</span><strong>${s.status}</strong></div><div class="detail-row"><span>Tracking Number</span><strong>${s.tracking}</strong></div></div>
-        <div class="shipment-detail-box"><h4>Delivery Information</h4><div class="detail-row"><span>Customer</span><strong>${orderDocumentData.customer}</strong></div><div class="detail-row"><span>Mobile</span><strong>${orderDocumentData.phone}</strong></div><div class="detail-row"><span>Customer Address</span><strong>${deliveryAddressDocumentHtml(getStoredDeliveryAddress())}</strong></div><div class="detail-row"><span>Courier</span><strong>${s.courier||'Pending'}</strong></div><div class="detail-row"><span>ETA</span><strong>${s.eta||'Pending'}</strong></div></div>
+        <div class="shipment-detail-box"><h4>Delivery Information</h4><div class="detail-row"><span>Customer</span><strong>${orderDocumentData.customer}</strong></div><div class="detail-row"><span>Mobile</span><strong>${orderDocumentData.phone}</strong></div><div class="detail-row"><span>Customer Address</span><strong>${deliveryAddressDocumentHtml(getStoredDeliveryAddress())}</strong></div><div class="detail-row"><span>Courier</span><strong>${s.courier||'Pending'}</strong></div><div class="detail-row"><span>ETA</span><strong>${s.eta||'Pending'}</strong></div>${s.deliveryInstructions?`<div class="detail-row"><span>Delivery Instructions</span><strong>${escapeHtml(s.deliveryInstructions)}</strong></div>`:''}</div>
       </div>
       <div class="shipment-detail-box"><h4>Shipment Products</h4><table class="shipment-products-table"><thead><tr><th>#</th><th>Product / SKU</th><th>Variant</th><th>Qty</th><th>Unit Price</th><th>Total</th></tr></thead><tbody>${productRows}</tbody></table><div class="detail-row"><span>Product Subtotal</span><strong>${money(total)}</strong></div><div class="detail-row"><span>Delivery Charge</span><strong>${money(s.deliveryCharge)}</strong></div><div class="detail-row"><span>Shipment Total</span><strong>${money(total+s.deliveryCharge)}</strong></div></div>
       <div class="shipment-detail-grid" style="margin-top:14px"><div class="shipment-detail-box"><h4>Fulfillment</h4><div class="detail-row"><span>Source</span><strong>${s.source}</strong></div><div class="detail-row"><span>Weight</span><strong>${s.weight||'—'}</strong></div><div class="detail-row"><span>Packages</span><strong>${s.packages||'—'}</strong></div></div><div class="shipment-detail-box"><h4>Documents</h4><div class="detail-row"><span>Packing Slip</span><strong>Available</strong></div><div class="detail-row"><span>Shipping Label</span><strong>Available</strong></div><div class="detail-row"><span>Payment Receipt</span><strong>Fulfillment Receipt</strong></div></div></div>`;

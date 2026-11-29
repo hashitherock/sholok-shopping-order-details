@@ -2,3 +2,9 @@
 - [x] Inspect all inline scripts and existing error signals.
 - [x] Correct state restoration, storage validation, address comparison, and notification handoff.
 - [x] Run regression tests and exercise edited workflows in the browser.
+
+# Navigation and interaction audit
+- [x] Inventory every link, button, tab, toggle, popup and close control.
+- [x] Repair broken navigation and any inactive or misleading controls with local-only behavior.
+- [x] Verify keyboard dismissal, focus handling and mobile interaction without changing the design.
+- [x] Run regression tests and exercise the complete interaction flow in the browser.

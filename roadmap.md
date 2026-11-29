@@ -8,3 +8,9 @@
 - [x] Repair broken navigation and any inactive or misleading controls with local-only behavior.
 - [x] Verify keyboard dismissal, focus handling and mobile interaction without changing the design.
 - [x] Run regression tests and exercise the complete interaction flow in the browser.
+
+# Forms and local data audit
+- [ ] Validate all editable fields and display accessible field errors.
+- [ ] Correct notification history search, filtering, sorting and clearing.
+- [ ] Verify frontend submissions, persistence, reset behavior and demo data.
+- [ ] Run regression tests and desktop/mobile browser checks.

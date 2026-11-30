@@ -30,3 +30,4 @@ use the editor.
 <!-- LOVABLE:END -->
 
 - Keep the uploaded order page and its behavior in standalone HTML with Vanilla JavaScript; the existing iframe preserves the original design without adding services or dependencies.
+- Keep form schemas, validation, reset snapshots and local history queries in the standalone order page; this keeps submissions browser-only and testable without dependencies.

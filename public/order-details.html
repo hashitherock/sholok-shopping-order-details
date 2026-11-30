@@ -2055,6 +2055,15 @@ select,input,textarea{font:inherit;max-width:100%}
 @media(max-width:900px){.info-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:650px){.actions{flex-wrap:wrap}.actions .btn{flex:1 1 auto}}
 </style>
+<style id="form-audit-css">
+.field-error{color:var(--red);font-size:12px;margin-top:6px;line-height:1.5}
+[aria-invalid="true"]{border-color:var(--red)}
+.history-toolbar{flex-wrap:wrap}
+.history-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%}
+.history-controls .form-control{width:auto;flex:1 1 150px;min-width:0}
+.history-controls .btn{flex-shrink:0}
+@media(max-width:650px){.history-controls .form-control{width:100%;flex-basis:100%}}
+</style>
 </head>
 
 
@@ -3600,7 +3609,7 @@ select,input,textarea{font:inherit;max-width:100%}
         ></textarea>
 
         <div class="note-actions">
-
+            <button type="button" class="btn" onclick="clearOrderNote()">Clear</button>
             <button type="button"
                 class="btn btn-primary"
                 onclick="addNote()"
@@ -3649,6 +3658,18 @@ select,input,textarea{font:inherit;max-width:100%}
                 placeholder="Search history..."
                 oninput="renderNotificationHistory()"
             >
+            <div class="history-controls">
+                <select id="notificationHistoryChannel" class="form-control" aria-label="Filter history by channel" onchange="renderNotificationHistory()">
+                    <option value="">All channels</option><option>Email</option><option>SMS</option><option>Push</option>
+                </select>
+                <select id="notificationHistoryStatus" class="form-control" aria-label="Filter history by status" onchange="renderNotificationHistory()">
+                    <option value="">All statuses</option><option>Demo Recorded</option><option>Sent</option><option>Not Sent</option><option>Failed</option>
+                </select>
+                <select id="notificationHistorySort" class="form-control" aria-label="Sort notification history" onchange="renderNotificationHistory()">
+                    <option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="type">Notification type A–Z</option><option value="channel">Channel A–Z</option>
+                </select>
+                <button type="button" class="btn btn-small" onclick="resetNotificationHistoryControls()">Reset</button>
+            </div>
         </div>
 
         <div class="table-wrapper">
@@ -5002,6 +5023,117 @@ const PAYMENT_STATUSES = ["Pending","Partially Paid","Paid","Failed","Refunded",
 const ORDER_STATUSES = ["Pending","Confirmed","Processing","Delivered","Cancelled","Returned","Refunded"];
 const SHIPMENT_STATUSES = ["Not Created","Preparing","Shipment Created","Pickup Scheduled","Picked Up","In Transit","Out for Delivery","Delivered","Delivery Failed","Delivery Rescheduled","Return to Sender","Returned","Cancelled"];
 
+/* Browser-only form schemas: all mutations validate again at their entry point. */
+const FORM_FIELD_RULES = {
+    deliveryRecipientName: { required:true, max:100 },
+    deliveryRecipientMobile: { required:true, max:30, phone:true },
+    deliveryDivision: { required:true }, deliveryCity: { required:true }, deliveryArea: { required:true },
+    deliveryAddressLine: { required:true, max:500 },
+    shipmentSource: { required:true }, shipmentType: { required:true },
+    shipmentWeight: { number:true, min:0 }, shipmentPackages: { required:true, number:true, min:1, integer:true },
+    shipmentDeliveryDate: { date:true }, shipmentCourier: {},
+    shipmentTrackingNumber: { max:100, pattern:/^[A-Za-z0-9][A-Za-z0-9 _./-]*$/, patternMessage:'Use letters, numbers, spaces, hyphens, dots or slashes for the tracking number.' },
+    shipmentDeliveryInstructions: { max:500 },
+    paymentStatusSelect: { required:true }, paymentMethodSelect: { required:true },
+    paymentReference: { max:100 }, paymentAmount: { required:true, number:true, min:0, money:true }, paymentNote: { max:1000 },
+    orderStatusSelect: { required:true }, orderNotificationMessage: { max:1000 },
+    shipmentStatusSelect: { required:true }, shipmentNotifyMode: { required:true }, shipmentNotificationMessage: { max:1000 },
+    manualNotificationType: { required:true }, manualNotificationPriority: { required:true }, manualNotificationMessage: { required:true, max:1000 },
+    noteInput: { required:true, max:1000 }, notificationHistorySearch: { max:200 }
+};
+function validPhone(value) {
+    // Keep the original masked demo contact unchanged; edited contacts must be real numbers.
+    if (value === '+880 1XXXXXXXXX' && value === getStoredDeliveryAddress().mobile) return true;
+    if (!/^[+\d ()-]+$/.test(value)) return false;
+    return /^(?:\+?880|0)1[3-9]\d{8}$/.test(value.replace(/[ ()-]/g, ''));
+}
+function fieldError(id, message) {
+    const field = document.getElementById(id);
+    if (!field) return false;
+    const errorId = id + 'Error';
+    let error = document.getElementById(errorId);
+    field.setCustomValidity(message);
+    field.setAttribute('aria-invalid', message ? 'true' : 'false');
+    if (message && !error) {
+        error = document.createElement('div'); error.id = errorId; error.className = 'field-error'; error.setAttribute('role','alert');
+        field.insertAdjacentElement('afterend',error);
+        const described = (field.getAttribute('aria-describedby') || '').split(' ').filter(Boolean);
+        field.setAttribute('aria-describedby', [...new Set([...described,errorId])].join(' '));
+    }
+    if (error) { error.textContent = message; error.hidden = !message; }
+    return !message;
+}
+function validateField(id) {
+    const field = document.getElementById(id); const rule = FORM_FIELD_RULES[id];
+    if (!field || !rule) return true;
+    const value = field.value.trim(); let message = '';
+    if (rule.required && !value) message = 'This field is required.';
+    else if (value && /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(value)) message = 'Remove unsupported control characters.';
+    else if (rule.max && value.length > rule.max) message = 'Use no more than ' + rule.max + ' characters.';
+    else if (rule.phone && value && !validPhone(value)) message = 'Enter a valid Bangladesh mobile number, such as 01712345678 or +8801712345678.';
+    else if (field instanceof HTMLSelectElement && value && !Array.from(field.options).some(option => option.value === value && !option.disabled)) message = 'Choose an available option.';
+    else if (rule.pattern && value && !rule.pattern.test(value)) message = rule.patternMessage;
+    else if (rule.number && (value || field.validity.badInput)) {
+        const number = Number(value);
+        if (!value || !Number.isFinite(number)) message = 'Enter a valid number.';
+        else if (number < rule.min) message = 'Enter a number of at least ' + rule.min + '.';
+        else if (rule.integer && !Number.isInteger(number)) message = 'Enter a whole number.';
+        else if (rule.money && Math.abs(number * 100 - Math.round(number * 100)) > 0.000001) message = 'Use no more than two decimal places.';
+    } else if (rule.date && value && !/^\d{4}-\d{2}-\d{2}$/.test(value)) message = 'Enter a valid date.';
+    return fieldError(id,message);
+}
+function validateFields(ids) {
+    const invalid = ids.filter(id => !validateField(id));
+    if (!invalid.length) return true;
+    document.getElementById(invalid[0])?.focus(); showToast('Please correct the highlighted fields.'); return false;
+}
+function rejectField(id,message) { fieldError(id,message); document.getElementById(id)?.focus(); showToast(message); }
+function clearFieldErrors(container) {
+    container?.querySelectorAll('[aria-invalid="true"]').forEach(field => fieldError(field.id,''));
+}
+const formOpeningValues = new Map();
+function rememberFormValues(id) {
+    const container = document.getElementById(id); clearFieldErrors(container);
+    formOpeningValues.set(id,Array.from(container?.querySelectorAll('input, select, textarea') || []).map(field => ({id:field.id,value:field.value,checked:field.checked,disabled:field.disabled})));
+}
+function resetOrderForm(id) {
+    const container = document.getElementById(id);
+    const values = formOpeningValues.get(id); if (!values) return;
+    values.forEach(saved => {
+        const field = document.getElementById(saved.id); if (!field) return;
+        field.value = saved.value; field.checked = saved.checked; field.disabled = saved.disabled;
+        field.dispatchEvent(new Event('change',{bubbles:true}));
+    });
+    clearFieldErrors(container); updateShipmentProductAvailability();
+    if (id === 'deliveryAddressModal') previewDeliveryAddress();
+    showToast('Form reset. No changes saved.');
+}
+function clearOrderNote() { const field=document.getElementById('noteInput'); if(field) field.value=''; fieldError('noteInput',''); }
+function initializeOrderForms() {
+    const actions = {shipmentModal:createShipment,orderStatusModal:saveOrderStatus,shipmentStatusModal:saveShipmentStatus,paymentModal:savePaymentStatus,deliveryAddressModal:saveDeliveryAddress,notificationModal:sendCustomerNotification};
+    Object.entries(FORM_FIELD_RULES).forEach(([id,rule]) => {
+        const field=document.getElementById(id); if(!field) return;
+        if(rule.max) field.setAttribute('maxlength',String(rule.max));
+        if(rule.required) field.setAttribute('required','');
+        if(rule.phone) {field.setAttribute('type','tel');field.setAttribute('autocomplete','tel');}
+        if(rule.money) field.setAttribute('step','0.01');
+        const label=field.closest('.form-group')?.querySelector('.form-label'); if(label && !label.htmlFor) label.htmlFor=id;
+        field.addEventListener('input',()=>{if(field.getAttribute('aria-invalid')==='true') validateField(id);});
+        field.addEventListener('change',()=>{if(field.getAttribute('aria-invalid')==='true') validateField(id);});
+    });
+    Object.entries(actions).forEach(([id,action]) => {
+        const modal=document.getElementById(id)?.querySelector('.modal'); if(!modal || modal.querySelector('form')) return;
+        const form=document.createElement('form');form.noValidate=true;
+        while(modal.firstChild) form.appendChild(modal.firstChild); modal.appendChild(form);
+        const footer=form.querySelector('.modal-footer'); const submit=footer?.querySelector('.btn-primary');
+        if(submit) {submit.removeAttribute('onclick');submit.type='submit';}
+        form.addEventListener('submit',event=>{event.preventDefault();action();});
+        const reset=document.createElement('button');reset.type='button';reset.className='btn';reset.textContent='Reset';
+        reset.addEventListener('click',()=>resetOrderForm(id));footer?.prepend(reset);
+    });
+}
+
+
 function populateSelect(id, items, placeholder){
   const el=document.getElementById(id); if(!el) return;
   el.innerHTML='<option value="">'+placeholder+'</option>'+items.map(x=>'<option value="'+escapeHtml(x)+'">'+escapeHtml(x)+'</option>').join('');
@@ -5040,6 +5172,7 @@ function openDeliveryAddressModal() {
     document.getElementById("oldDeliveryAddressPreview").innerHTML = deliveryAddressHtml(address);
     previewDeliveryAddress();
 
+    rememberFormValues("deliveryAddressModal");
     document.getElementById("deliveryAddressModal").classList.add("active");
     document.body.style.overflow = "hidden";
 }
@@ -5064,6 +5197,7 @@ function previewDeliveryAddress() {
 }
 
 function saveDeliveryAddress() {
+    if (!validateFields(['deliveryRecipientName','deliveryRecipientMobile','deliveryDivision','deliveryCity','deliveryArea','deliveryAddressLine'])) return;
     const oldAddress = { ...getStoredDeliveryAddress() };
 
     const newAddress = {
@@ -5078,7 +5212,7 @@ function saveDeliveryAddress() {
 
     if (!newAddress.recipient || !newAddress.mobile || !newAddress.division ||
         !newAddress.city || !newAddress.area || !newAddress.addressLine || !newAddress.label) {
-        showToast("Please complete all delivery address fields.");
+        rejectField('deliveryAddressLine',"Please complete all delivery address fields, including the address label.");
         return;
     }
 
@@ -5134,47 +5268,38 @@ function addNotificationHistoryRecord(channel, type, message, status) {
     setNotificationHistory(history);
 }
 
+function queryNotificationHistory(records, search = '', channel = '', status = '', sort = 'newest') {
+    const term=String(search).trim().toLocaleLowerCase();
+    const timestamp=item=>{const value=new Date(item.dateTime).getTime();return Number.isFinite(value)?value:0;};
+    return records.filter(item=> (!channel || item.channel===channel) && (!status || item.status===status) &&
+        (!term || [item.notificationType,item.channel,item.message,item.status,item.admin,item.dateTime,formatNotificationDate(item.dateTime)].some(value=>String(value || '').toLocaleLowerCase().includes(term))))
+        .sort((a,b)=>sort==='type' ? String(a.notificationType).localeCompare(String(b.notificationType)) :
+            sort==='channel' ? String(a.channel).localeCompare(String(b.channel)) :
+            sort==='oldest' ? timestamp(a)-timestamp(b) : timestamp(b)-timestamp(a));
+}
+function resetNotificationHistoryControls() {
+    ['notificationHistorySearch','notificationHistoryChannel','notificationHistoryStatus'].forEach(id=>{const field=document.getElementById(id);if(field)field.value='';});
+    const sort=document.getElementById('notificationHistorySort');if(sort)sort.value='newest';
+    fieldError('notificationHistorySearch','');renderNotificationHistory();
+}
 function renderNotificationHistory() {
-    const tbody = document.getElementById("notificationHistoryBody");
-    const count = document.getElementById("notificationHistoryCount");
-    if (!tbody) return;
-
-    const all = getNotificationHistory();
-    const searchInput = document.getElementById("notificationHistorySearch");
-    const search = searchInput ? searchInput.value.toLowerCase().trim() : "";
-
-    const history = all.filter(function(item) {
-        if (!search) return true;
-        return (
-            String(item.notificationType).toLowerCase().includes(search) ||
-            String(item.channel).toLowerCase().includes(search) ||
-            String(item.message).toLowerCase().includes(search) ||
-            String(item.status).toLowerCase().includes(search) ||
-            String(item.admin).toLowerCase().includes(search)
-        );
-    });
-
-    if (count) count.textContent = all.length + " Records";
-
-    if (!history.length) {
-        tbody.innerHTML = '<tr><td colspan="6"><div class="history-empty">No notification history found.</div></td></tr>';
-        return;
-    }
-
-    tbody.innerHTML = history.map(function(item) {
-        const channelClass = ["email", "sms", "push"].includes(String(item.channel).toLowerCase()) ? String(item.channel).toLowerCase() : "";
-        return '<tr>' +
-            '<td><span class="type-badge">' + escapeHtml(item.notificationType) + '</span></td>' +
-            '<td><span class="history-channel ' + channelClass + '">' + escapeHtml(item.channel) + '</span></td>' +
-            '<td><div class="history-message">' + escapeHtml(item.message) + '</div></td>' +
-            '<td><span class="history-status">' + escapeHtml(item.status) + '</span></td>' +
-            '<td><div class="history-date">' + formatNotificationDate(item.dateTime) + '</div></td>' +
-            '</tr>';
-    }).join("");
+    const tbody=document.getElementById('notificationHistoryBody');if(!tbody)return;
+    if (!validateFields(['notificationHistorySearch'])) return;
+    const all=getNotificationHistory();
+    const value=id=>document.getElementById(id)?.value || '';
+    const history=queryNotificationHistory(all,value('notificationHistorySearch'),value('notificationHistoryChannel'),value('notificationHistoryStatus'),value('notificationHistorySort') || 'newest');
+    const count=document.getElementById('notificationHistoryCount');if(count)count.textContent=history.length+' of '+all.length+' Records';
+    if(!history.length){tbody.innerHTML='<tr><td colspan="5"><div class="history-empty">No notification history found.</div></td></tr>';return;}
+    tbody.innerHTML=history.map(item=> {
+        const channelClass=['email','sms','push'].includes(String(item.channel).toLowerCase())?String(item.channel).toLowerCase():'';
+        return '<tr><td><span class="type-badge">'+escapeHtml(item.notificationType)+'</span></td><td><span class="history-channel '+channelClass+'">'+escapeHtml(item.channel)+'</span></td><td><div class="history-message">'+escapeHtml(item.message)+'</div></td><td><span class="history-status">'+escapeHtml(item.status)+'</span></td><td><div class="history-date">'+escapeHtml(formatNotificationDate(item.dateTime))+'</div></td></tr>';
+    }).join('');
 }
 
 function formatNotificationDate(value) {
-    return new Date(value).toLocaleString("en-BD", {
+    const date=new Date(value);
+    if (!Number.isFinite(date.getTime())) return 'Date unavailable';
+    return date.toLocaleString("en-BD", {
         day: "2-digit",
         month: "short",
         year: "numeric",
@@ -5244,6 +5369,11 @@ function openProductDetails(event) {
    CREATE SHIPMENT
    ========================================================= */
 
+function updateShipmentCounts() {
+    const container=document.querySelector('.shipments');
+    const subtitle=container?.closest('.card')?.querySelector('.card-subtitle');
+    if(subtitle) subtitle.textContent=orderDocumentData.shipments.length+' Shipments created for this Order';
+}
 function updateShipmentProductAvailability() {
     const assigned = new Set(orderDocumentData.shipments.flatMap(shipment => (shipment.products || []).map(product => product.name)));
     document.querySelectorAll('.selector-product input[type="checkbox"]').forEach(input => {
@@ -5257,6 +5387,7 @@ function updateShipmentProductAvailability() {
 
 function openShipmentModal() {
     updateShipmentProductAvailability();
+    rememberFormValues("shipmentModal");
     document.getElementById("shipmentModal").classList.add("active");
     document.body.style.overflow = "hidden";
 }
@@ -5286,6 +5417,7 @@ function updateSelectedCount() {
 }
 
 function createShipment() {
+    if (!validateFields(['shipmentSource','shipmentType','shipmentWeight','shipmentPackages','shipmentDeliveryDate','shipmentCourier','shipmentTrackingNumber','shipmentDeliveryInstructions'])) return;
     const selectedInputs = Array.from(document.querySelectorAll('.selector-product input[type="checkbox"]:checked'));
     if (!selectedInputs.length) { showToast('Please select at least one unassigned product.'); return; }
     const selectedNames = selectedInputs.map(input => input.value);
@@ -5302,7 +5434,7 @@ function createShipment() {
     const type = document.getElementById('shipmentType')?.value || 'Sholok Fulfillment';
     const rawWeight = document.getElementById('shipmentWeight')?.value.trim() || '';
     const weight = rawWeight === '' ? null : Number(rawWeight);
-    const packageCount = Number(document.getElementById('shipmentPackages')?.value || 1);
+    const packageCount = Number(document.getElementById('shipmentPackages')?.value);
     const deliveryDate = document.getElementById('shipmentDeliveryDate')?.value || '';
     const courierChoice = document.getElementById('shipmentCourier')?.value || '';
     const courier = courierChoice && courierChoice !== 'Select Courier' ? courierChoice : 'Pending';
@@ -5342,6 +5474,7 @@ function createShipment() {
     }
     const footer=card.querySelector('.shipment-tracking'); if(footer) footer.innerHTML='Shipment created · <strong>'+escapeHtml(source)+'</strong>';
     container.appendChild(card);
+    updateShipmentCounts();
     selectedInputs.forEach(input=>{input.checked=false; input.disabled=true; input.closest('.selector-product')?.classList.add('product-assigned');});
     updateSelectedCount();
     saveOrderState();
@@ -5363,12 +5496,15 @@ function openOrderCancellation() {
     document.getElementById('orderStatusSelect').value = 'Cancelled';
     document.getElementById('orderNotificationMessage').value = 'Your Sholok order ' + ORDER_ID + ' has been cancelled.';
     previewOrderStatus();
+    rememberFormValues('orderStatusModal');
 }
 
 function openOrderStatusModal() {
-    document.getElementById("orderStatusModal").classList.add("active");
+
     document.getElementById("orderStatusSelect").value = currentOrderStatus;
     previewOrderStatus();
+    rememberFormValues("orderStatusModal");
+    document.getElementById("orderStatusModal").classList.add("active");
     document.body.style.overflow = "hidden";
 }
 
@@ -5385,12 +5521,14 @@ function previewOrderStatus() {
 }
 
 function saveOrderStatus() {
+    if (!validateFields(['orderStatusSelect','orderNotificationMessage'])) return;
     const next=document.getElementById('orderStatusSelect').value;
     const channels=getChannels('order');
     const message=document.getElementById('orderNotificationMessage').value.trim();
     if(!validStatusTransition('order',currentOrderStatus,next)){
         showToast('This order status transition is not allowed: '+currentOrderStatus+' → '+next+'.'); return;
     }
+    if (channels.length && !message) { rejectField('orderNotificationMessage','Write a message or turn off customer notifications.'); return; }
     const previous=currentOrderStatus;
     currentOrderStatus=next;
     const statusEl=document.getElementById('headerOrderStatus');
@@ -5440,6 +5578,7 @@ function openShipmentStatusModal(id, status) {
     document.getElementById("shipmentNotificationMessage").value =
         "Your shipment #" + id + " status has been updated to " + currentShipmentStatus + ".";
 
+    rememberFormValues("shipmentStatusModal");
     document.getElementById("shipmentStatusModal").classList.add("active");
     previewShipmentStatus();
     document.body.style.overflow = "hidden";
@@ -5458,6 +5597,7 @@ function previewShipmentStatus() {
 }
 
 function saveShipmentStatus() {
+    if (!validateFields(['shipmentStatusSelect','shipmentNotifyMode','shipmentNotificationMessage'])) return;
     const next=document.getElementById('shipmentStatusSelect').value;
     const mode=document.getElementById('shipmentNotifyMode').value;
     const message=document.getElementById('shipmentNotificationMessage').value.trim();
@@ -5465,6 +5605,7 @@ function saveShipmentStatus() {
     if(!shipment){showToast('Shipment record was not found.');return;}
     const oldStatus=shipment.status || currentShipmentStatus;
     if(!validStatusTransition('shipment',oldStatus,next)){showToast('This shipment status transition is not allowed: '+oldStatus+' → '+next+'.');return;}
+    if (mode==='notify' && (!getChannels('shipment').length || !message)) { rejectField('shipmentNotificationMessage','Select a channel and write a message, or choose Update Silently.'); return; }
     shipment.status=next; currentShipmentStatus=next;
     updateShipmentStatusBadge(currentShipmentId,next);
     const card=Array.from(document.querySelectorAll('.shipment')).find(el=>el.getAttribute('data-shipment-id')===currentShipmentId || el.querySelector('.shipment-id')?.textContent.replace('Shipment #','').trim()===currentShipmentId);
@@ -5555,6 +5696,7 @@ function openPaymentModal() {
     document.getElementById("paymentMethodSelect").value = PAYMENT_METHOD;
     document.getElementById("paymentAmount").value = payment?.amount ?? (eligible ? getGrandTotal() : 0);
 
+    rememberFormValues("paymentModal");
     document.getElementById("paymentModal").classList.add("active");
     document.body.style.overflow = "hidden";
 }
@@ -5565,6 +5707,7 @@ function closePaymentModal() {
 }
 
 function savePaymentStatus() {
+    if (!validateFields(['paymentStatusSelect','paymentMethodSelect','paymentReference','paymentAmount','paymentNote'])) return;
     const status=document.getElementById('paymentStatusSelect').value;
     const reference=document.getElementById('paymentReference').value.trim();
     const note=document.getElementById('paymentNote').value.trim();
@@ -5575,6 +5718,8 @@ function savePaymentStatus() {
     const oldStatus=(document.getElementById('paymentStatusBadge')||{}).textContent?.trim() || 'Pending';
     if(!validStatusTransition('payment',oldStatus,status)){showToast('This payment status transition is not allowed: '+oldStatus+' → '+status+'.');return;}
     if(!Number.isFinite(amount) || amount<0){showToast('Enter a valid non-negative payment amount.');return;}
+    if(amount>grandTotal){rejectField('paymentAmount','Amount cannot exceed the Grand Total.');return;}
+    if(['Pending','Failed'].includes(status) && amount!==0){rejectField('paymentAmount','Pending or failed payments must have an amount of zero.');return;}
     if(status==='Paid' && !eligible){showToast('Payment cannot be marked Paid before delivery is completed.');return;}
     if(status==='Paid' && amount!==grandTotal){showToast('Paid amount must equal the Grand Total.');return;}
     if(status==='Partially Paid' && !(amount>0 && amount<grandTotal)){showToast('Partial payment must be greater than ৳0 and less than the Grand Total.');return;}
@@ -5605,6 +5750,7 @@ function openNotificationComposer(context, contextText, message, type, channels)
     document.getElementById("notificationContextText").textContent = contextText;
     document.getElementById("manualNotificationMessage").value = message || "";
     document.getElementById("manualNotificationType").value = type || "Order Update";
+    rememberFormValues("notificationModal");
     document.getElementById("notificationModal").classList.add("active");
     document.body.style.overflow = "hidden";
 }
@@ -5615,6 +5761,7 @@ function closeNotificationModal() {
 }
 
 function sendCustomerNotification() {
+    if (!validateFields(['manualNotificationType','manualNotificationPriority','manualNotificationMessage'])) return;
     const channels=[];
     if(document.getElementById('manualEmail')?.checked)channels.push('Email');
     if(document.getElementById('manualSms')?.checked)channels.push('SMS');
@@ -5624,15 +5771,16 @@ function sendCustomerNotification() {
     const priority=document.getElementById('manualNotificationPriority')?.value||'Normal';
     if(!channels.length){showToast('Select at least one notification channel.');return;}
     if(!message){showToast('Please write a notification message.');return;}
-    // Record the notification as Sent in this prototype's UI.
-    channels.forEach(channel=>addNotificationHistoryRecord(channel,type,message,'Sent'));
+    if(channels.includes('Email') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(orderDocumentData.email)){rejectField('manualNotificationMessage','The customer email address is invalid. Choose another channel.');return;}
+    if(channels.includes('SMS') && !validPhone(getStoredDeliveryAddress().mobile)){rejectField('manualNotificationMessage','The customer mobile number is invalid. Update the delivery address first.');return;}
+    channels.forEach(channel=>addNotificationHistoryRecord(channel,type,message,'Demo Recorded'));
     renderNotificationHistory();
-    addTimeline('Customer Notification Sent',type+' notification marked as sent through '+channels.join(', ')+'.');
+    addTimeline('Customer Notification Recorded',type+' notification demo recorded through '+channels.join(', ')+'. No external delivery was made.');
     renderCustomerNotificationPreview();
     closeNotificationModal();
     const preview=document.getElementById('notificationResultModal');
     if(preview){preview.classList.add('active');document.body.style.overflow='hidden';}
-    showToast('Notification status: Sent.');
+    showToast('Notification demo recorded successfully in this browser.');
 }
 
 function getChannels(prefix) {
@@ -5658,6 +5806,7 @@ function getChannels(prefix) {
    ========================================================= */
 
 function addNote() {
+    if (!validateFields(['noteInput'])) return;
     const input=document.getElementById('noteInput'); const note=input.value.trim();
     if(!note){showToast('Please write a note first.');return;}
     const record={id:makeTrackingCode('NOTE'),noteType:'Admin Note',note,actor:ADMIN_ACTOR,source:'Admin Panel',at:new Date().toISOString()};
@@ -5713,11 +5862,13 @@ function restoreSavedOrderState(){
      if(!card && template && container){
        card=template.cloneNode(true); card.setAttribute('data-shipment-id',sh.id);
        const idEl=card.querySelector('.shipment-id');if(idEl)idEl.textContent='Shipment #'+sh.id;
-       const typeEl=card.querySelector('.shipment-type');if(typeEl)typeEl.textContent='Saved Shipment';
+       const typeEl=card.querySelector('.shipment-type');if(typeEl)typeEl.textContent=sh.type || 'Saved Shipment';
        const productBox=card.querySelector('.shipment-products');if(productBox)productBox.innerHTML='<div class="shipment-products-title">PRODUCTS IN THIS SHIPMENT</div>'+(sh.products||[]).map(p=>'<div class="shipment-product-row"><span class="shipment-product-name">'+escapeHtml(p.name)+'</span><span class="shipment-product-qty">Qty: '+Number(p.qty||1)+'</span></div>').join('');
        container.appendChild(card);
      }
      if(card){
+       const typeEl=card.querySelector('.shipment-type');if(typeEl && sh.type)typeEl.textContent=sh.type;
+       const productBox=card.querySelector('.shipment-products');if(productBox)productBox.innerHTML='<div class="shipment-products-title">PRODUCTS IN THIS SHIPMENT</div>'+sh.products.map(p=>'<div class="shipment-product-row"><span class="shipment-product-name">'+escapeHtml(p.name)+'</span><span class="shipment-product-qty">Qty: '+Number(p.qty)+'</span></div>').join('');
        card.setAttribute('data-shipment-status',sh.status||'Preparing');
        const idEl=card.querySelector('.shipment-id');if(idEl)idEl.textContent='Shipment #'+sh.id;
        const badge=card.querySelector('.shipment-status-badge');if(badge){badge.className='shipment-status-badge status status-'+statusClass(sh.status||'Preparing');badge.textContent=sh.status||'Preparing';badge.setAttribute('data-status',sh.status||'Preparing');}
@@ -5759,7 +5910,9 @@ document.addEventListener("DOMContentLoaded", function() {
     renderNotificationHistory();
     calculateOrderTotals();
     updateShipmentProductAvailability();
+    updateShipmentCounts();
     initializeModalAccessibility();
+    initializeOrderForms();
 
     // Shipment Change Status buttons use their explicit shipment ID/status
     // so each button always opens the correct shipment.
@@ -5863,14 +6016,14 @@ function openShipmentDetailsModal(id){
     const total=s.products.reduce((a,p)=>a+p.price*p.qty,0);
     document.getElementById('shipmentDetailsTitle').textContent='Shipment Details — '+s.id;
     document.getElementById('shipmentDetailsSubtitle').textContent=s.source+' · '+s.status;
-    const productRows=s.products.map((p,i)=>`<tr><td>${i+1}</td><td><strong>${p.name}</strong><br><small>SKU: ${p.sku}</small></td><td>${p.variant}</td><td>${p.qty}</td><td>${money(p.price)}</td><td>${money(p.price*p.qty)}</td></tr>`).join('');
+    const productRows=s.products.map((p,i)=>`<tr><td>${i+1}</td><td><strong>${escapeHtml(p.name)}</strong><br><small>SKU: ${escapeHtml(p.sku)}</small></td><td>${escapeHtml(p.variant)}</td><td>${p.qty}</td><td>${money(p.price)}</td><td>${money(p.price*p.qty)}</td></tr>`).join('');
     document.getElementById('shipmentDetailsBody').innerHTML=`
       <div class="shipment-detail-grid">
-        <div class="shipment-detail-box"><h4>Shipment Information</h4><div class="detail-row"><span>Shipment ID</span><strong>${s.id}</strong></div><div class="detail-row"><span>Order ID</span><strong>${orderDocumentData.orderId}</strong></div><div class="detail-row"><span>Fulfillment</span><strong>${s.source}</strong></div><div class="detail-row"><span>Status</span><strong>${s.status}</strong></div><div class="detail-row"><span>Tracking Number</span><strong>${s.tracking}</strong></div></div>
-        <div class="shipment-detail-box"><h4>Delivery Information</h4><div class="detail-row"><span>Customer</span><strong>${orderDocumentData.customer}</strong></div><div class="detail-row"><span>Mobile</span><strong>${orderDocumentData.phone}</strong></div><div class="detail-row"><span>Customer Address</span><strong>${deliveryAddressDocumentHtml(getStoredDeliveryAddress())}</strong></div><div class="detail-row"><span>Courier</span><strong>${s.courier||'Pending'}</strong></div><div class="detail-row"><span>ETA</span><strong>${s.eta||'Pending'}</strong></div>${s.deliveryInstructions?`<div class="detail-row"><span>Delivery Instructions</span><strong>${escapeHtml(s.deliveryInstructions)}</strong></div>`:''}</div>
+        <div class="shipment-detail-box"><h4>Shipment Information</h4><div class="detail-row"><span>Shipment ID</span><strong>${escapeHtml(s.id)}</strong></div><div class="detail-row"><span>Order ID</span><strong>${orderDocumentData.orderId}</strong></div><div class="detail-row"><span>Fulfillment</span><strong>${escapeHtml(s.source)}</strong></div><div class="detail-row"><span>Status</span><strong>${escapeHtml(s.status)}</strong></div><div class="detail-row"><span>Tracking Number</span><strong>${escapeHtml(s.tracking)}</strong></div></div>
+        <div class="shipment-detail-box"><h4>Delivery Information</h4><div class="detail-row"><span>Customer</span><strong>${orderDocumentData.customer}</strong></div><div class="detail-row"><span>Mobile</span><strong>${orderDocumentData.phone}</strong></div><div class="detail-row"><span>Customer Address</span><strong>${deliveryAddressDocumentHtml(getStoredDeliveryAddress())}</strong></div><div class="detail-row"><span>Courier</span><strong>${escapeHtml(s.courier||'Pending')}</strong></div><div class="detail-row"><span>ETA</span><strong>${escapeHtml(s.eta||'Pending')}</strong></div>${s.deliveryInstructions?`<div class="detail-row"><span>Delivery Instructions</span><strong>${escapeHtml(s.deliveryInstructions)}</strong></div>`:''}</div>
       </div>
       <div class="shipment-detail-box"><h4>Shipment Products</h4><table class="shipment-products-table"><thead><tr><th>#</th><th>Product / SKU</th><th>Variant</th><th>Qty</th><th>Unit Price</th><th>Total</th></tr></thead><tbody>${productRows}</tbody></table><div class="detail-row"><span>Product Subtotal</span><strong>${money(total)}</strong></div><div class="detail-row"><span>Delivery Charge</span><strong>${money(s.deliveryCharge)}</strong></div><div class="detail-row"><span>Shipment Total</span><strong>${money(total+s.deliveryCharge)}</strong></div></div>
-      <div class="shipment-detail-grid" style="margin-top:14px"><div class="shipment-detail-box"><h4>Fulfillment</h4><div class="detail-row"><span>Source</span><strong>${s.source}</strong></div><div class="detail-row"><span>Weight</span><strong>${s.weight||'—'}</strong></div><div class="detail-row"><span>Packages</span><strong>${s.packages||'—'}</strong></div></div><div class="shipment-detail-box"><h4>Documents</h4><div class="detail-row"><span>Packing Slip</span><strong>Available</strong></div><div class="detail-row"><span>Shipping Label</span><strong>Available</strong></div><div class="detail-row"><span>Payment Receipt</span><strong>Fulfillment Receipt</strong></div></div></div>`;
+      <div class="shipment-detail-grid" style="margin-top:14px"><div class="shipment-detail-box"><h4>Fulfillment</h4><div class="detail-row"><span>Source</span><strong>${escapeHtml(s.source)}</strong></div><div class="detail-row"><span>Weight</span><strong>${escapeHtml(s.weight||'—')}</strong></div><div class="detail-row"><span>Packages</span><strong>${escapeHtml(s.packages||'—')}</strong></div></div><div class="shipment-detail-box"><h4>Documents</h4><div class="detail-row"><span>Packing Slip</span><strong>Available</strong></div><div class="detail-row"><span>Shipping Label</span><strong>Available</strong></div><div class="detail-row"><span>Payment Receipt</span><strong>Fulfillment Receipt</strong></div></div></div>`;
     document.getElementById('shipmentDetailsModal').classList.add('active'); document.body.style.overflow='hidden';
 }
 function closeShipmentDetailsModal(){document.getElementById('shipmentDetailsModal').classList.remove('active');document.body.style.overflow='';}
@@ -5890,7 +6043,7 @@ function openShipmentTrackingModal(id){
  const s=getShipmentById(id); if(!s)return;
  document.getElementById('shipmentTrackingTitle').textContent='Tracking — '+s.id; document.getElementById('shipmentTrackingSubtitle').textContent=s.source;
  const events=trackingEvents(s);
- document.getElementById('shipmentTrackingBody').innerHTML=`<div class="tracking-header"><div><div class="ship-label">Tracking Number</div><div class="tracking-number">${s.tracking}</div><div style="font-size:13px;color:#64748b;margin-top:4px">Courier: ${s.courier||'Pending'}</div></div><div><span class="shipment-status-badge status status-${statusClass(s.status)}">${s.status}</span></div></div><div class="tracking-timeline">${events.map((e,i)=>`<div class="tracking-event ${i===events.length-1?'current':''}"><h4>${e[0]}</h4><p>${e[1]}</p><small>${e[2]}</small></div>`).join('')}</div>`;
+ document.getElementById('shipmentTrackingBody').innerHTML=`<div class="tracking-header"><div><div class="ship-label">Tracking Number</div><div class="tracking-number">${escapeHtml(s.tracking)}</div><div style="font-size:13px;color:#64748b;margin-top:4px">Courier: ${escapeHtml(s.courier||'Pending')}</div></div><div><span class="shipment-status-badge status status-${statusClass(s.status)}">${escapeHtml(s.status)}</span></div></div><div class="tracking-timeline">${events.map((e,i)=>`<div class="tracking-event ${i===events.length-1?'current':''}"><h4>${e[0]}</h4><p>${e[1]}</p><small>${e[2]}</small></div>`).join('')}</div>`;
  document.getElementById('shipmentTrackingModal').classList.add('active'); document.body.style.overflow='hidden';
 }
 function closeShipmentTrackingModal(){document.getElementById('shipmentTrackingModal').classList.remove('active');document.body.style.overflow='';}
@@ -5948,9 +6101,9 @@ function buildReceiptDocument(id){
     const rows = products.map(p => `
         <tr>
             <td>
-                ${p.name}
+                ${escapeHtml(p.name)}
                 <div style="font-size:11px;color:#64748b">
-                    SKU: ${p.sku}
+                    SKU: ${escapeHtml(p.sku)}
                 </div>
             </td>
             <td>${p.qty}</td>
@@ -5961,7 +6114,7 @@ function buildReceiptDocument(id){
     // Receipt Information
     const shipmentInfo = s
         ? `
-            Shipment ID: <strong>${s.id}</strong><br>
+            Shipment ID: <strong>${escapeHtml(s.id)}</strong><br>
           `
         : `
             Receipt Scope: <strong>Entire Order</strong><br>
@@ -6018,7 +6171,7 @@ function buildReceiptDocument(id){
                     <div class="doc-value">
                         Receipt Type: <strong>${party}</strong><br>
 						${isVendor
-							? `Vendor: <strong>${s.source}</strong><br>`
+							? `Vendor: <strong>${escapeHtml(s.source)}</strong><br>`
 							: ''
 						}
                         ${id === 'customer'
@@ -6192,7 +6345,7 @@ function persistTimelineRecord(record){
     } catch(e){ console.warn('Timeline could not be stored in this browser.', e); }
 }
 function validStatusTransition(kind, oldStatus, nextStatus){
-    if(oldStatus===nextStatus) return false;
+    if(oldStatus===nextStatus && !(kind==='payment' && ['Partially Paid','Partially Refunded'].includes(oldStatus))) return false;
     const transitions = {
         order: {
             'Pending':['Confirmed','Cancelled'], 'Confirmed':['Processing','Cancelled'],
@@ -6259,7 +6412,7 @@ function openShipmentDocumentList(type){
     const icon = document.getElementById("orderDocIcon");
 
     icon.textContent = type === "packing" ? "📦" : "🚚";
-    title.textContent = type === "packing" ? "Packing Slips — 3 Shipments" : "Shipping Labels — 3 Shipments";
+    title.textContent = type === "packing" ? `Packing Slips — ${orderDocumentData.shipments.length} Shipments` : `Shipping Labels — ${orderDocumentData.shipments.length} Shipments`;
 
     body.innerHTML = `
         <div class="shipment-doc-list">
@@ -6272,14 +6425,14 @@ function openShipmentDocumentList(type){
                 <div class="shipment-doc-card">
                     <div>
                         <div class="shipment-doc-number">Shipment #${index + 1}</div>
-                        <div class="shipment-doc-id">${shipment.id}</div>
-                        <div class="shipment-doc-source">${shipment.source} · ${shipment.products.length} Product${shipment.products.length === 1 ? "" : "s"}</div>
+                        <div class="shipment-doc-id">${escapeHtml(shipment.id)}</div>
+                        <div class="shipment-doc-source">${escapeHtml(shipment.source)} · ${shipment.products.length} Product${shipment.products.length === 1 ? "" : "s"}</div>
                     </div>
                     <div class="shipment-doc-actions">
                         <button class="doc-btn secondary" type="button"
-                            onclick="openShipmentDocument('${type}','${shipment.id}')">View</button>
+                            onclick="openShipmentDocument('${type}','${escapeHtml(shipment.id)}')">View</button>
                         <button class="doc-btn primary" type="button"
-                            onclick="printShipmentDocument('${type}','${shipment.id}')">Print</button>
+                            onclick="printShipmentDocument('${type}','${escapeHtml(shipment.id)}')">Print</button>
                     </div>
                 </div>
             `).join("")}
@@ -6307,7 +6460,7 @@ function openShipmentDocument(type, shipmentId){
     const icon = document.getElementById("orderDocIcon");
 
     icon.textContent = type === "packing" ? "📦" : "🚚";
-    title.textContent = `${type === "packing" ? "Packing Slip" : "Shipping Label"} — ${shipment.id}`;
+    title.textContent = `${type === "packing" ? "Packing Slip" : "Shipping Label"} — ${escapeHtml(shipment.id)}`;
 
     body.innerHTML = type === "packing"
         ? buildPackingSlip(shipment)
@@ -6331,8 +6484,8 @@ function buildPackingSlip(shipment){
     const rows = shipment.products.map((p,i)=>`
         <tr>
             <td>${i+1}</td>
-            <td><strong>${p.name}</strong><div style="font-size:11px;color:#64748b;margin-top:3px">SKU: ${p.sku}</div></td>
-            <td>${p.variant}</td>
+            <td><strong>${escapeHtml(p.name)}</strong><div style="font-size:11px;color:#64748b;margin-top:3px">SKU: ${escapeHtml(p.sku)}</div></td>
+            <td>${escapeHtml(p.variant)}</td>
             <td>${p.qty}</td>
         </tr>`).join("");
 
@@ -6344,7 +6497,7 @@ function buildPackingSlip(shipment){
                 <div><div class="doc-logo">SHOLOK</div><!--<small>SHOPPING & MARKETPLACE</small>--></div>
                 <div class="doc-heading">
                     <h3>PACKING SLIP</h3>
-                    Shipment ID: <span>${shipment.id}</span>
+                    Shipment ID: <span>${escapeHtml(shipment.id)}</span>
                 </div>
             </div>
 
@@ -6354,9 +6507,9 @@ function buildPackingSlip(shipment){
                 <div class="doc-box">
                     <div class="doc-label">Shipment Details</div>
                     <div class="doc-value">
-                        Shipment ID: <strong>${shipment.id}</strong><br>
+                        Shipment ID: <strong>${escapeHtml(shipment.id)}</strong><br>
                         Order: ${orderDocumentData.orderId}<br>
-                        Source: ${shipment.source}
+                        Source: ${escapeHtml(shipment.source)}
                     </div>
                 </div>
                 <div class="doc-box">
@@ -6370,7 +6523,7 @@ function buildPackingSlip(shipment){
             </div>
 
             <div style="margin-top:18px" class="doc-label">
-                Products to Pack — Shipment ${shipment.id}
+                Products to Pack — Shipment ${escapeHtml(shipment.id)}
             </div>
 
             <table class="doc-table">
@@ -6423,7 +6576,7 @@ function buildShippingLabel(shipment){
                     </div>
                     <div>
                         <div class="ship-label">Shipment ID</div>
-                        <strong>${shipment.id}</strong>
+                        <strong>${escapeHtml(shipment.id)}</strong>
                     </div>
                 </div>
             </div>
@@ -6452,7 +6605,7 @@ function buildShippingLabel(shipment){
 
             <div class="tracking-box">
                 <div class="ship-label">Tracking Number</div>
-                <div class="tracking-no">${shipment.tracking}</div>
+                <div class="tracking-no">${escapeHtml(shipment.tracking)}</div>
                 <div class="fake-barcode"></div>
                 <div style="font-size:11px;color:#64748b">Scan barcode to track shipment</div>
             </div>
@@ -6474,10 +6627,10 @@ function buildVendorInvoice(shipment, index){
         <tr>
             <td>${i+1}</td>
             <td>
-                <strong>${p.name}</strong>
-                <div style="font-size:11px;color:#64748b;margin-top:3px">SKU: ${p.sku}</div>
+                <strong>${escapeHtml(p.name)}</strong>
+                <div style="font-size:11px;color:#64748b;margin-top:3px">SKU: ${escapeHtml(p.sku)}</div>
             </td>
-            <td>${p.variant}</td>
+            <td>${escapeHtml(p.variant)}</td>
             <td>${p.qty}</td>
             <td>${money(p.price)}</td>
             <td>${money(p.price * p.qty)}</td>
@@ -6494,7 +6647,7 @@ function buildVendorInvoice(shipment, index){
                 </div>
                 <div class="doc-heading">
                     <h2>INVOICE</h2>
-                    <!--<span>${shipment.source}</span><br>-->
+                    <!--<span>${escapeHtml(shipment.source)}</span><br>-->
 					<span>Order #${orderDocumentData.orderId}</span>
                 </div>
             </div>
@@ -6514,9 +6667,9 @@ function buildVendorInvoice(shipment, index){
                     <div class="inv-card-title">Invoice Details</div>
                     <div class="inv-card-content">
                         <div class="kv-row"><span class="kv-key">Order ID: </span><span class="kv-val">${orderDocumentData.orderId}</span></div>
-                        <div class="kv-row"><span class="kv-key">Invoice: </span><span class="kv-val">${index + 1} of 3</span></div>
-                        <!--<div class="kv-row"><span class="kv-key">Seller: </span><span class="kv-val">${shipment.source}</span></div>-->
-                        <div class="kv-row"><span class="kv-key">Shipment ID: </span><span class="kv-val">${shipment.id}</span></div>
+                        <div class="kv-row"><span class="kv-key">Invoice: </span><span class="kv-val">${index + 1} of ${orderDocumentData.shipments.length}</span></div>
+                        <!--<div class="kv-row"><span class="kv-key">Seller: </span><span class="kv-val">${escapeHtml(shipment.source)}</span></div>-->
+                        <div class="kv-row"><span class="kv-key">Shipment ID: </span><span class="kv-val">${escapeHtml(shipment.id)}</span></div>
                         <div class="kv-row"><span class="kv-key">Payment Method: </span><span class="kv-val">${orderDocumentData.paymentMethod}</span></div>
                         <!--<div class="kv-row"><span class="kv-key">Payment Status: </span><span class="inv-badge badge-pending">${escapeHtml(getCurrentPaymentStatus())}</span></div>-->
                     </div>
@@ -6557,8 +6710,8 @@ function buildOrderInvoiceList(){
         const total = subtotal + (shipment.deliveryCharge || 0);
         return `<div class="invoice-list-card">
             <div class="invoice-list-main">
-                <div class="invoice-list-title">📄 Invoice ${index + 1} — ${shipment.source}</div>
-                <div class="invoice-list-meta">Order #${orderDocumentData.orderId} · Shipment ${shipment.id} · ${shipment.products.length} product${shipment.products.length===1?'':'s'}</div>
+                <div class="invoice-list-title">📄 Invoice ${index + 1} — ${escapeHtml(shipment.source)}</div>
+                <div class="invoice-list-meta">Order #${orderDocumentData.orderId} · Shipment ${escapeHtml(shipment.id)} · ${shipment.products.length} product${shipment.products.length===1?'':'s'}</div>
                 <div class="invoice-list-amount">${money(total)}</div>
             </div>
             <div class="invoice-list-actions">
@@ -6577,7 +6730,7 @@ function openOrderInvoicesList(){
     currentOrderDocumentType = "invoice-list";
     currentShipmentDocumentId = null;
     icon.textContent = "📄";
-    title.textContent = "Order Invoices — 3 Invoices";
+    title.textContent = `Order Invoices — ${orderDocumentData.shipments.length} Invoices`;
     body.innerHTML = buildOrderInvoiceList();
     modal.classList.add("show");
     document.body.style.overflow = "hidden";
@@ -6612,7 +6765,7 @@ function printAllOrderInvoices(){
     currentOrderDocumentType = "invoice";
     currentShipmentDocumentId = null;
     icon.textContent = "📄";
-    title.textContent = "All Order Invoices — 3 Invoices";
+    title.textContent = `All Order Invoices — ${orderDocumentData.shipments.length} Invoices`;
     body.innerHTML = orderDocumentData.shipments.map((shipment,index)=>`
         <div class="print-page">${buildVendorInvoice(shipment,index)}</div>
     `).join("");
@@ -6628,10 +6781,10 @@ function buildOrderInvoice(){
         <tr>
             <td>${i+1}</td>
             <td>
-                <strong>${p.name}</strong>
-                <div style="font-size:11px;color:#64748b;margin-top:3px">SKU: ${p.sku}</div>
+                <strong>${escapeHtml(p.name)}</strong>
+                <div style="font-size:11px;color:#64748b;margin-top:3px">SKU: ${escapeHtml(p.sku)}</div>
             </td>
-            <td>${p.variant}</td>
+            <td>${escapeHtml(p.variant)}</td>
             <td>${p.qty}</td>
             <td>${money(p.price)}</td>
             <td>${money(p.price * p.qty)}</td>
@@ -6809,7 +6962,7 @@ function printAllShipmentDocuments(type){
     const icon = document.getElementById("orderDocIcon");
 
     icon.textContent = type === "packing" ? "📦" : "🚚";
-    title.textContent = type === "packing" ? "All Packing Slips — 3 Shipments" : "All Shipping Labels — 3 Shipments";
+    title.textContent = type === "packing" ? `All Packing Slips — ${orderDocumentData.shipments.length} Shipments` : `All Shipping Labels — ${orderDocumentData.shipments.length} Shipments`;
 
     body.innerHTML = orderDocumentData.shipments.map((shipment, index) => `
         <div class="print-page">
@@ -6889,7 +7042,7 @@ function renderCustomerNotificationPreview(){
  const type=(document.getElementById('manualNotificationType')?.value||'');
  const channels=[];if(document.getElementById('manualEmail')?.checked)channels.push('Email');if(document.getElementById('manualSms')?.checked)channels.push('SMS');if(document.getElementById('manualPush')?.checked)channels.push('Push');
  const context=document.getElementById('notificationContext')?.textContent||'Sholok Order Update';
- body.innerHTML='<div class="notification-preview-shell"><div class="notification-preview-top"><div class="notification-app-icon">🔔</div><div><strong>Sholok Services</strong><small>'+escapeHtml(type)+' · just now</small></div></div><div class="notification-preview-message">'+escapeHtml(message)+'</div><div class="notification-preview-meta">'+channels.map(c=>'<span class="notification-chip">'+escapeHtml(c)+'</span>').join('')+'<span class="notification-chip">'+escapeHtml(context)+'</span></div></div><div class="notification-provider-note"><strong>Delivery status: Sent</strong><br>Your notification is marked as sent.</div>';
+ body.innerHTML='<div class="notification-preview-shell"><div class="notification-preview-top"><div class="notification-app-icon">🔔</div><div><strong>Sholok Services</strong><small>'+escapeHtml(type)+' · just now</small></div></div><div class="notification-preview-message">'+escapeHtml(message)+'</div><div class="notification-preview-meta">'+channels.map(c=>'<span class="notification-chip">'+escapeHtml(c)+'</span>').join('')+'<span class="notification-chip">'+escapeHtml(context)+'</span></div></div><div class="notification-provider-note"><strong>Demo recorded</strong><br>Saved in this browser only. No email, SMS or push notification was sent.</div>';
 }
 </script>
 

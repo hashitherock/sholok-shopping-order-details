@@ -9,7 +9,7 @@ function initialize() {
   document.write(html.replace(/<script>[\s\S]*?<\/script>/g, ""));
   document.close();
   // Execute the actual uploaded scripts, with their original DOM and shared scope.
-  return new Function(`${scripts}\nreturn { restoreSavedOrderState, getNotificationHistory, getStoredDeliveryAddress, saveDeliveryAddress, openNotificationComposer, trackingEvents, readOrderState, setStoredDeliveryAddress, savePaymentStatus, getCurrentPaymentStatus, openOrdersList, openCustomerDetails, openProductDetails, openOrderCancellation, openShipmentModal, createShipment, orderDocumentData };`)() as {
+  return new Function(`${scripts}\nObject.assign(window, { updateDeliveryCities, updateDeliveryAreas, previewDeliveryAddress });\nreturn { restoreSavedOrderState, getNotificationHistory, getStoredDeliveryAddress, saveDeliveryAddress, openNotificationComposer, trackingEvents, readOrderState, setStoredDeliveryAddress, savePaymentStatus, getCurrentPaymentStatus, openOrdersList, openCustomerDetails, openProductDetails, openOrderCancellation, openShipmentModal, createShipment, orderDocumentData, validateFields, queryNotificationHistory, resetNotificationHistoryControls, renderNotificationHistory, sendCustomerNotification, addNote, clearOrderNote, initializeOrderForms, resetOrderForm, openDeliveryAddressModal, saveOrderStatus, openOrderStatusModal };`)() as {
     restoreSavedOrderState: () => void;
     getNotificationHistory: () => unknown[];
     getStoredDeliveryAddress: () => Record<string, string>;
@@ -27,6 +27,18 @@ function initialize() {
     openShipmentModal: () => void;
     createShipment: () => void;
     orderDocumentData: { shipments: Array<Record<string, unknown>> };
+    validateFields: (ids: string[]) => boolean;
+    queryNotificationHistory: (records: Array<Record<string, string>>, search?: string, channel?: string, status?: string, sort?: string) => Array<Record<string, string>>;
+    resetNotificationHistoryControls: () => void;
+    renderNotificationHistory: () => void;
+    sendCustomerNotification: () => void;
+    addNote: () => void;
+    clearOrderNote: () => void;
+    initializeOrderForms: () => void;
+    resetOrderForm: (id: string) => void;
+    openDeliveryAddressModal: () => void;
+    saveOrderStatus: () => void;
+    openOrderStatusModal: () => void;
   };
 }
 
@@ -167,5 +179,166 @@ describe("Uploaded order JavaScript regressions", () => {
       tracking: "TRACK-123",
       deliveryInstructions: "Call before delivery"
     });
+  });
+
+  function setField(id: string, value: string) {
+    const field = document.getElementById(id);
+    if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement)) throw new Error(`Missing field ${id}`);
+    field.value = value;
+  }
+
+  it("rejects empty required recipient input without saving an address", () => {
+    const app = initialize(); app.openDeliveryAddressModal();
+    setField("deliveryRecipientName", "  ");
+    app.saveDeliveryAddress();
+    expect(localStorage.getItem("sholok_delivery_address")).toBeNull();
+    expect(app.validateFields(["deliveryRecipientName"])).toBe(false);
+  });
+
+  it.each(["abc", "01712", "+880 1YYYYYYYYY", "01212345678"])("rejects invalid edited mobile %s", mobile => {
+    const app = initialize(); setField("deliveryRecipientMobile", mobile);
+    expect(app.validateFields(["deliveryRecipientMobile"])).toBe(false);
+  });
+
+  it.each(["01712345678", "+8801712345678", "+880 1712-345678"])("accepts valid mobile %s", mobile => {
+    const app = initialize(); setField("deliveryRecipientMobile", mobile);
+    expect(app.validateFields(["deliveryRecipientMobile"])).toBe(true);
+  });
+
+  it("preserves the unchanged masked demo contact", () => {
+    const app = initialize(); app.openDeliveryAddressModal();
+    expect(app.validateFields(["deliveryRecipientMobile"])).toBe(true);
+  });
+
+  it("rejects fractional package counts", () => {
+    const app = initialize(); setField("shipmentPackages", "1.5");
+    expect(app.validateFields(["shipmentPackages"])).toBe(false);
+  });
+
+  it("rejects missing package counts instead of silently substituting one", () => {
+    const app = initialize(); setField("shipmentPackages", "");
+    expect(app.validateFields(["shipmentPackages"])).toBe(false);
+  });
+
+  it("rejects negative weight", () => {
+    const app = initialize(); setField("shipmentWeight", "-1");
+    expect(app.validateFields(["shipmentWeight"])).toBe(false);
+  });
+
+  it("accepts payment amounts with two decimals and rejects finer precision", () => {
+    const app = initialize(); setField("paymentAmount", "100.25");
+    expect(app.validateFields(["paymentAmount"])).toBe(true);
+    setField("paymentAmount", "100.251");
+    expect(app.validateFields(["paymentAmount"])).toBe(false);
+  });
+
+  it("allows a partial payment amount to be updated without a status change", () => {
+    const app = initialize(); setField("paymentStatusSelect", "Partially Paid"); setField("paymentAmount", "100");
+    app.savePaymentStatus(); setField("paymentAmount", "200"); app.savePaymentStatus();
+    expect(JSON.parse(localStorage.getItem("sholok_order_state_#SHL-20260820-00453_payment") ?? "null")).toMatchObject({ status: "Partially Paid", amount: 200 });
+  });
+
+  it("rejects notification messages longer than 1000 characters", () => {
+    const app = initialize(); setField("manualNotificationMessage", "a".repeat(1001));
+    app.sendCustomerNotification();
+    expect(app.getNotificationHistory()).toEqual([]);
+  });
+
+  it("rejects blank notification messages before recording anything", () => {
+    const app = initialize(); setField("manualNotificationMessage", " "); app.sendCustomerNotification();
+    expect(app.getNotificationHistory()).toEqual([]);
+  });
+
+  it("requires a channel before recording a notification", () => {
+    const app = initialize(); app.openNotificationComposer("order", "updated", "test", "Order Update", []);
+    app.sendCustomerNotification(); expect(app.getNotificationHistory()).toEqual([]);
+  });
+
+  it("records a frontend demo instead of claiming external delivery", () => {
+    const app = initialize(); app.openNotificationComposer("order", "updated", "Browser message", "Order Update", ["Email"]);
+    app.sendCustomerNotification();
+    expect(app.getNotificationHistory()).toMatchObject([{ status: "Demo Recorded", channel: "Email", message: "Browser message" }]);
+  });
+
+  it("requires the order message when customer notification is selected", () => {
+    const app = initialize(); app.openOrderStatusModal(); setField("orderStatusSelect", "Processing"); setField("orderNotificationMessage", "");
+    app.saveOrderStatus(); expect(app.readOrderState()).toBeNull();
+  });
+
+  it("rejects markup in a tracking number", () => {
+    const app = initialize(); setField("shipmentTrackingNumber", '<img src=x onerror=alert(1)>');
+    expect(app.validateFields(["shipmentTrackingNumber"])).toBe(false);
+  });
+
+  it("keeps an oversized note out of persistent data", () => {
+    const app = initialize(); setField("noteInput", "a".repeat(1001)); app.addNote();
+    expect(localStorage.getItem("sholok_order_state_#SHL-20260820-00453_notes")).toBeNull();
+  });
+
+  it("clears a draft note without deleting saved notes", () => {
+    const app = initialize(); setField("noteInput", "Saved note"); app.addNote();
+    const saved = localStorage.getItem("sholok_order_state_#SHL-20260820-00453_notes");
+    setField("noteInput", "Draft"); app.clearOrderNote();
+    expect((document.getElementById("noteInput") as HTMLTextAreaElement).value).toBe("");
+    expect(localStorage.getItem("sholok_order_state_#SHL-20260820-00453_notes")).toBe(saved);
+  });
+
+  const records = [
+    { id: "a", notificationType: "Order Update", channel: "SMS", message: "Alpha", status: "Sent", admin: "Admin", dateTime: "2026-11-28T10:00:00Z" },
+    { id: "b", notificationType: "Address Update", channel: "Email", message: "Beta", status: "Failed", admin: "Admin", dateTime: "2026-11-29T10:00:00Z" },
+    { id: "c", notificationType: "Shipment Update", channel: "SMS", message: "Gamma", status: "Sent", admin: "Admin", dateTime: "2026-11-27T10:00:00Z" },
+  ];
+
+  it("searches case-insensitively across local messages", () => {
+    expect(initialize().queryNotificationHistory(records, "  ALPHA ").map(item => item["id"])).toEqual(["a"]);
+  });
+
+  it("searches notification dates", () => {
+    expect(initialize().queryNotificationHistory(records, "2026-11-29").map(item => item["id"])).toEqual(["b"]);
+  });
+
+  it("combines exact channel and status filters", () => {
+    expect(initialize().queryNotificationHistory(records, "", "SMS", "Sent").map(item => item["id"])).toEqual(["a", "c"]);
+  });
+
+  it("sorts by actual timestamps without changing stored order", () => {
+    const app = initialize(); const original = records.map(item => item.id);
+    expect(app.queryNotificationHistory(records, "", "", "", "oldest").map(item => item["id"])).toEqual(["c", "a", "b"]);
+    expect(app.queryNotificationHistory(records).map(item => item["id"])).toEqual(["b", "a", "c"]);
+    expect(records.map(item => item.id)).toEqual(original);
+  });
+
+  it("sorts notification types alphabetically", () => {
+    expect(initialize().queryNotificationHistory(records, "", "", "", "type").map(item => item["id"])).toEqual(["b", "a", "c"]);
+  });
+
+  it("sorts channels alphabetically", () => {
+    expect(initialize().queryNotificationHistory(records, "", "", "", "channel").map(item => item["id"])).toEqual(["b", "a", "c"]);
+  });
+
+  it("returns no results for an unmatched filter", () => {
+    expect(initialize().queryNotificationHistory(records, "not present", "SMS")).toEqual([]);
+  });
+
+  it("resets search, filters and sorting without removing history", () => {
+    const app = initialize(); localStorage.setItem("sholok_notification_history", JSON.stringify(records));
+    setField("notificationHistorySearch", "Alpha"); setField("notificationHistoryChannel", "SMS"); setField("notificationHistoryStatus", "Failed"); setField("notificationHistorySort", "oldest");
+    app.resetNotificationHistoryControls();
+    expect(app.getNotificationHistory()).toEqual(records);
+    expect((document.getElementById("notificationHistorySearch") as HTMLInputElement).value).toBe("");
+    expect((document.getElementById("notificationHistoryChannel") as HTMLSelectElement).value).toBe("");
+    expect((document.getElementById("notificationHistoryStatus") as HTMLSelectElement).value).toBe("");
+    expect((document.getElementById("notificationHistorySort") as HTMLSelectElement).value).toBe("newest");
+  });
+
+  it("restores the address form opening values without persisting a draft", () => {
+    const app = initialize(); app.openDeliveryAddressModal();
+    setField("deliveryRecipientName", "Draft name"); setField("deliveryDivision", "Sylhet");
+    app.resetOrderForm("deliveryAddressModal");
+    expect((document.getElementById("deliveryRecipientName") as HTMLInputElement).value).toBe("Hasina Begum");
+    expect((document.getElementById("deliveryDivision") as HTMLSelectElement).value).toBe("Dhaka");
+    expect((document.getElementById("deliveryCity") as HTMLSelectElement).value).toBe("Dhaka");
+    expect((document.getElementById("deliveryArea") as HTMLSelectElement).value).toBe("Khilgaon");
+    expect(localStorage.getItem("sholok_delivery_address")).toBeNull();
   });
 });

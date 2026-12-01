@@ -10,7 +10,7 @@
 - [x] Run regression tests and exercise the complete interaction flow in the browser.
 
 # Forms and local data audit
-- [ ] Validate all editable fields and display accessible field errors.
-- [ ] Correct notification history search, filtering, sorting and clearing.
-- [ ] Verify frontend submissions, persistence, reset behavior and demo data.
-- [ ] Run regression tests and desktop/mobile browser checks.
+- [x] Validate all editable fields and display accessible field errors.
+- [x] Correct notification history search, filtering, sorting and clearing.
+- [x] Verify frontend submissions, persistence, reset behavior and demo data.
+- [x] Run regression tests and desktop/mobile browser checks.

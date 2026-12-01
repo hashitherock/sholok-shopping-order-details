@@ -9,7 +9,7 @@ function initialize() {
   document.write(html.replace(/<script>[\s\S]*?<\/script>/g, ""));
   document.close();
   // Execute the actual uploaded scripts, with their original DOM and shared scope.
-  return new Function(`${scripts}\nObject.assign(window, { updateDeliveryCities, updateDeliveryAreas, previewDeliveryAddress });\nreturn { restoreSavedOrderState, getNotificationHistory, getStoredDeliveryAddress, saveDeliveryAddress, openNotificationComposer, trackingEvents, readOrderState, setStoredDeliveryAddress, savePaymentStatus, getCurrentPaymentStatus, openOrdersList, openCustomerDetails, openProductDetails, openOrderCancellation, openShipmentModal, createShipment, orderDocumentData, validateFields, queryNotificationHistory, resetNotificationHistoryControls, renderNotificationHistory, sendCustomerNotification, addNote, clearOrderNote, initializeOrderForms, resetOrderForm, openDeliveryAddressModal, saveOrderStatus, openOrderStatusModal };`)() as {
+  return new Function(`${scripts}\ndocument.getElementById('deliveryDivision').onchange = updateDeliveryCities;\ndocument.getElementById('deliveryCity').onchange = updateDeliveryAreas;\n['deliveryArea','deliveryLabelOffice','deliveryLabelHome'].forEach(id => { document.getElementById(id).onchange = previewDeliveryAddress; });\nreturn { restoreSavedOrderState, getNotificationHistory, getStoredDeliveryAddress, saveDeliveryAddress, openNotificationComposer, trackingEvents, readOrderState, setStoredDeliveryAddress, savePaymentStatus, getCurrentPaymentStatus, openOrdersList, openCustomerDetails, openProductDetails, openOrderCancellation, openShipmentModal, createShipment, orderDocumentData, validateFields, queryNotificationHistory, resetNotificationHistoryControls, renderNotificationHistory, sendCustomerNotification, addNote, clearOrderNote, initializeOrderForms, resetOrderForm, openDeliveryAddressModal, saveOrderStatus, openOrderStatusModal };`)() as {
     restoreSavedOrderState: () => void;
     getNotificationHistory: () => unknown[];
     getStoredDeliveryAddress: () => Record<string, string>;
@@ -26,7 +26,7 @@ function initialize() {
     openOrderCancellation: () => void;
     openShipmentModal: () => void;
     createShipment: () => void;
-    orderDocumentData: { shipments: Array<Record<string, unknown>> };
+    orderDocumentData: { shipments: Array<Record<string, unknown>>; email: string };
     validateFields: (ids: string[]) => boolean;
     queryNotificationHistory: (records: Array<Record<string, string>>, search?: string, channel?: string, status?: string, sort?: string) => Array<Record<string, string>>;
     resetNotificationHistoryControls: () => void;
@@ -256,8 +256,41 @@ describe("Uploaded order JavaScript regressions", () => {
 
   it("records a frontend demo instead of claiming external delivery", () => {
     const app = initialize(); app.openNotificationComposer("order", "updated", "Browser message", "Order Update", ["Email"]);
+    setField("manualNotificationPriority", "Urgent");
     app.sendCustomerNotification();
-    expect(app.getNotificationHistory()).toMatchObject([{ status: "Demo Recorded", channel: "Email", message: "Browser message" }]);
+    expect(app.getNotificationHistory()).toMatchObject([{ status: "Demo Recorded", channel: "Email", message: "Browser message", priority: "Urgent" }]);
+  });
+
+  it("rejects an invalid customer email before recording an email notification", () => {
+    const app = initialize(); app.orderDocumentData.email = "not-an-email";
+    app.openNotificationComposer("order", "updated", "Browser message", "Order Update", ["Email"]);
+    app.sendCustomerNotification(); expect(app.getNotificationHistory()).toEqual([]);
+  });
+
+  it("rejects payment amounts larger than the order total", () => {
+    const app = initialize(); setField("paymentStatusSelect", "Partially Paid"); setField("paymentAmount", "1000000");
+    app.savePaymentStatus(); expect(localStorage.getItem("sholok_order_state_#SHL-20260820-00453_payment")).toBeNull();
+  });
+
+  it("rejects a nonzero amount for a failed payment", () => {
+    const app = initialize(); setField("paymentStatusSelect", "Failed"); setField("paymentAmount", "100");
+    app.savePaymentStatus(); expect(localStorage.getItem("sholok_order_state_#SHL-20260820-00453_payment")).toBeNull();
+  });
+
+  it("ignores stored shipment IDs that could alter document button actions", () => {
+    const app = initialize(); const originalId = app.orderDocumentData.shipments[0]?.["id"];
+    const shipments = app.orderDocumentData.shipments.map(shipment => ({ ...shipment, id: "invalid'identifier" }));
+    localStorage.setItem("sholok_order_state_#SHL-20260820-00453", JSON.stringify({ shipments }));
+    app.restoreSavedOrderState(); expect(app.orderDocumentData.shipments[0]?.["id"]).toBe(originalId);
+  });
+
+  it("resets product selections even when selector inputs have no IDs", () => {
+    const app = initialize(); app.orderDocumentData.shipments.length = 0; app.openShipmentModal();
+    const field = document.querySelector<HTMLInputElement>('.selector-product input[value="Wireless Earbuds"]');
+    if (!field) throw new Error("Product selector missing");
+    document.querySelectorAll<HTMLInputElement>('.selector-product input').forEach(input => { input.onchange = null; });
+    field.checked = true; app.resetOrderForm("shipmentModal");
+    expect(field.checked).toBe(false); expect(field.disabled).toBe(false);
   });
 
   it("requires the order message when customer notification is selected", () => {

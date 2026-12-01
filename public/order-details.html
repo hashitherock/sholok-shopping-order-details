@@ -2058,6 +2058,10 @@ select,input,textarea{font:inherit;max-width:100%}
 <style id="form-audit-css">
 .field-error{color:var(--red);font-size:12px;margin-top:6px;line-height:1.5}
 [aria-invalid="true"]{border-color:var(--red)}
+.modal>form{display:flex;flex-direction:column;min-height:0;max-height:inherit;width:100%;overflow:hidden}
+.modal>form>.modal-header,.modal>form>.modal-footer{flex-shrink:0}
+.modal>form>.modal-body{min-height:0}
+.modal-footer{flex-wrap:wrap}
 .history-toolbar{flex-wrap:wrap}
 .history-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%}
 .history-controls .form-control{width:auto;flex:1 1 150px;min-width:0}
@@ -5094,13 +5098,13 @@ function clearFieldErrors(container) {
 const formOpeningValues = new Map();
 function rememberFormValues(id) {
     const container = document.getElementById(id); clearFieldErrors(container);
-    formOpeningValues.set(id,Array.from(container?.querySelectorAll('input, select, textarea') || []).map(field => ({id:field.id,value:field.value,checked:field.checked,disabled:field.disabled})));
+    formOpeningValues.set(id,Array.from(container?.querySelectorAll('input, select, textarea') || []).map(field => ({field,value:field.value,checked:field.checked,disabled:field.disabled})));
 }
 function resetOrderForm(id) {
     const container = document.getElementById(id);
     const values = formOpeningValues.get(id); if (!values) return;
     values.forEach(saved => {
-        const field = document.getElementById(saved.id); if (!field) return;
+        const field = saved.field; if (!field.isConnected) return;
         field.value = saved.value; field.checked = saved.checked; field.disabled = saved.disabled;
         field.dispatchEvent(new Event('change',{bubbles:true}));
     });
@@ -5252,7 +5256,7 @@ function saveDeliveryAddress() {
     showToast("Delivery address updated successfully. Please send the customer notification.");
 }
 
-function addNotificationHistoryRecord(channel, type, message, status) {
+function addNotificationHistoryRecord(channel, type, message, status, priority = 'Normal') {
     const history = getNotificationHistory();
 
     history.unshift({
@@ -5261,6 +5265,7 @@ function addNotificationHistoryRecord(channel, type, message, status) {
         channel: channel,
         message: message,
         status: status || "Not Sent",
+        priority: priority,
         admin: "Admin",
         dateTime: new Date().toISOString()
     });
@@ -5773,7 +5778,7 @@ function sendCustomerNotification() {
     if(!message){showToast('Please write a notification message.');return;}
     if(channels.includes('Email') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(orderDocumentData.email)){rejectField('manualNotificationMessage','The customer email address is invalid. Choose another channel.');return;}
     if(channels.includes('SMS') && !validPhone(getStoredDeliveryAddress().mobile)){rejectField('manualNotificationMessage','The customer mobile number is invalid. Update the delivery address first.');return;}
-    channels.forEach(channel=>addNotificationHistoryRecord(channel,type,message,'Demo Recorded'));
+    channels.forEach(channel=>addNotificationHistoryRecord(channel,type,message,'Demo Recorded',priority));
     renderNotificationHistory();
     addTimeline('Customer Notification Recorded',type+' notification demo recorded through '+channels.join(', ')+'. No external delivery was made.');
     renderCustomerNotificationPreview();
@@ -5853,7 +5858,7 @@ function showToast(message) {
 function restoreSavedOrderState(){
  const saved=readOrderState();
  if(saved && ORDER_STATUSES.includes(saved.orderStatus)){currentOrderStatus=saved.orderStatus;const el=document.getElementById('headerOrderStatus');if(el){el.className='status status-'+statusClass(currentOrderStatus);el.innerHTML='<span class="status-label">Order Status</span><span class="status-value">'+escapeHtml(currentOrderStatus)+'</span>';}}
- if(saved && Array.isArray(saved.shipments) && saved.shipments.length && saved.shipments.every(sh => sh && typeof sh.id === "string" && SHIPMENT_STATUSES.includes(sh.status) && Array.isArray(sh.products) && sh.products.every(p => p && typeof p.name === "string" && Number.isFinite(p.price) && Number.isFinite(p.qty)))){
+ if(saved && Array.isArray(saved.shipments) && saved.shipments.length && saved.shipments.every(sh => sh && typeof sh.id === "string" && /^[A-Za-z0-9-]{1,100}$/.test(sh.id) && SHIPMENT_STATUSES.includes(sh.status) && Array.isArray(sh.products) && sh.products.every(p => p && typeof p.name === "string" && Number.isFinite(p.price) && p.price >= 0 && Number.isInteger(p.qty) && p.qty > 0))){
    orderDocumentData.shipments=saved.shipments.map(sh=>({...sh,products:(sh.products||[]).map(p=>({...p}))}));
    const container=document.querySelector('.shipments');
    const template=container&&container.querySelector('.shipment');
@@ -5900,7 +5905,6 @@ document.addEventListener("DOMContentLoaded", function() {
     initdeliveryDivisions();
     currentDeliveryAddress = getStoredDeliveryAddress();
     orderDocumentData.address = deliveryAddressText(currentDeliveryAddress);
-    setStoredDeliveryAddress(currentDeliveryAddress);
 
     const deliverySection = document.querySelector(".left-column .info-grid .card:nth-child(2) .card-body .address");
     if (deliverySection) {
@@ -7040,9 +7044,10 @@ function renderCustomerNotificationPreview(){
  const body=document.getElementById('notificationResultBody');if(!body)return;
  const message=(document.getElementById('manualNotificationMessage')?.value||'').trim();
  const type=(document.getElementById('manualNotificationType')?.value||'');
+ const priority=document.getElementById('manualNotificationPriority')?.value||'Normal';
  const channels=[];if(document.getElementById('manualEmail')?.checked)channels.push('Email');if(document.getElementById('manualSms')?.checked)channels.push('SMS');if(document.getElementById('manualPush')?.checked)channels.push('Push');
  const context=document.getElementById('notificationContext')?.textContent||'Sholok Order Update';
- body.innerHTML='<div class="notification-preview-shell"><div class="notification-preview-top"><div class="notification-app-icon">🔔</div><div><strong>Sholok Services</strong><small>'+escapeHtml(type)+' · just now</small></div></div><div class="notification-preview-message">'+escapeHtml(message)+'</div><div class="notification-preview-meta">'+channels.map(c=>'<span class="notification-chip">'+escapeHtml(c)+'</span>').join('')+'<span class="notification-chip">'+escapeHtml(context)+'</span></div></div><div class="notification-provider-note"><strong>Demo recorded</strong><br>Saved in this browser only. No email, SMS or push notification was sent.</div>';
+ body.innerHTML='<div class="notification-preview-shell"><div class="notification-preview-top"><div class="notification-app-icon">🔔</div><div><strong>Sholok Services</strong><small>'+escapeHtml(type)+' · just now</small></div></div><div class="notification-preview-message">'+escapeHtml(message)+'</div><div class="notification-preview-meta">'+channels.map(c=>'<span class="notification-chip">'+escapeHtml(c)+'</span>').join('')+'<span class="notification-chip">'+escapeHtml(priority)+'</span><span class="notification-chip">'+escapeHtml(context)+'</span></div></div><div class="notification-provider-note"><strong>Demo recorded</strong><br>Saved in this browser only. No email, SMS or push notification was sent.</div>';
 }
 </script>
 

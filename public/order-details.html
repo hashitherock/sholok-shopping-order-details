@@ -2068,6 +2068,47 @@ select,input,textarea{font:inherit;max-width:100%}
 .history-controls .btn{flex-shrink:0}
 @media(max-width:650px){.history-controls .form-control{width:100%;flex-basis:100%}}
 </style>
+<style id="desktop-layout-css">
+/* Desktop refinements use the original spacing, colors and column breakpoints. */
+@media screen and (min-width:1024px){
+    body{line-height:1.5}
+    .title-row h1{line-height:1.25;letter-spacing:0}
+    .header-top{align-items:flex-start}
+    .title-area{flex:1 1 auto}
+    .actions{flex:0 1 auto}
+    .actions .btn{flex-shrink:0;white-space:nowrap}
+    .header-meta{grid-template-columns:repeat(5,minmax(0,1fr))}
+    .meta-value,.shipment-info-value{overflow-wrap:anywhere}
+    .card-header{flex-wrap:wrap;gap:10px 15px}
+    .card-header .btn{flex-shrink:0}
+    .shipment-title{min-width:0;flex-wrap:wrap}
+    .shipment-header,.shipment-footer{flex-wrap:wrap}
+    .shipment-tracking{min-width:0;overflow-wrap:anywhere}
+    .shipment-info-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .shipment-info-value{line-height:1.5}
+    .shipment-product-name{min-width:0;overflow-wrap:anywhere}
+    .shipment-product-qty{flex-shrink:0}
+    .products-table th,.products-table td{line-height:1.5}
+    .notification-history-table{min-width:760px}
+    .notification-history-table td{overflow-wrap:anywhere}
+    .history-toolbar>.card-subtitle{flex:1 1 280px}
+    .history-search{flex:0 1 260px}
+    .modal{max-width:min(760px,calc(100vw - 40px))}
+    .modal-header,.modal-footer,.doc-modal-head,.doc-modal-foot{flex-shrink:0}
+    .modal-body,.doc-modal-body{min-height:0;overscroll-behavior:contain}
+    .doc-modal-title-wrap{min-width:0}
+    .doc-modal-close{flex-shrink:0}
+    .doc-modal-foot{flex-wrap:wrap}
+    .doc-footer,.inv-footer,.ship-ref-footer{overflow-wrap:anywhere}
+}
+@media screen and (min-width:1251px) and (max-width:1439px){
+    .shipment-info-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media screen and (min-width:1024px) and (max-width:1250px){
+    .header-top{flex-direction:column;gap:18px}
+    .actions{width:100%;justify-content:flex-start}
+}
+</style>
 </head>
 
 

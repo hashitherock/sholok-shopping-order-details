@@ -14,3 +14,8 @@
 - [x] Correct notification history search, filtering, sorting and clearing.
 - [x] Verify frontend submissions, persistence, reset behavior and demo data.
 - [x] Run regression tests and desktop/mobile browser checks.
+
+# Desktop and laptop optimization
+- [x] Refine desktop header alignment, readable columns, tables and popup sizing without changing the design.
+- [x] Verify the complete page and dialogs at 1920, 1600, 1440, 1366, 1280 and 1024px.
+- [x] Run existing regression tests and check the preview for errors.

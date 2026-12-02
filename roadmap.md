@@ -19,3 +19,8 @@
 - [x] Refine desktop header alignment, readable columns, tables and popup sizing without changing the design.
 - [x] Verify the complete page and dialogs at 1920, 1600, 1440, 1366, 1280 and 1024px.
 - [x] Run existing regression tests and check the preview for errors.
+
+# Tablet and mobile optimization
+- [ ] Correct narrow-screen headers, document actions, forms, tables and touch targets without changing the design.
+- [ ] Verify all sections and popups at 768, 600, 480, 425, 390, 375, 360 and 320px, plus desktop regressions.
+- [ ] Run existing regression tests and complete a browser-only mobile save/reload workflow.

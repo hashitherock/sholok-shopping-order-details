@@ -2109,6 +2109,118 @@ select,input,textarea{font:inherit;max-width:100%}
     .actions{width:100%;justify-content:flex-start}
 }
 </style>
+<style id="mobile-layout-css">
+/* Keep the original desktop and print layouts; reflow content rather than clipping it. */
+@media screen and (max-width:1023px){
+    body{line-height:1.5}
+    .page{padding:16px}
+    .main-grid,.info-grid{grid-template-columns:minmax(0,1fr)}
+    .right-column{display:flex;min-width:0}
+    .header-top{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+    .title-area,.title-row,.title-row h1{min-width:0;max-width:100%}
+    .title-row h1{line-height:1.4;letter-spacing:0;overflow-wrap:anywhere}
+    .order-id{display:inline-block;max-width:100%}
+    .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+    .actions .btn{width:100%;height:auto;min-height:44px;white-space:normal}
+    .card-header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+    .card-header>:only-child{grid-column:1 / -1}
+    .card-header>div,.card-title,.card-subtitle,.meta-value{min-width:0;overflow-wrap:anywhere}
+    .card-header>.btn,.card-header>.status{flex-shrink:0}
+    .info-row>div:last-child,.payment-method>div:last-child{min-width:0}
+    .payment-icon,.modal-icon,.doc-modal-icon,.notice-icon{flex-shrink:0}
+    .meta-value,.shipment-info-value,.shipment-tracking,.timeline-title,.timeline-description,.timeline-time{overflow-wrap:anywhere}
+    .shipment-title{display:grid;grid-template-columns:minmax(0,1fr) auto;min-width:0;width:100%}
+    .shipment-id{min-width:0;overflow-wrap:anywhere}
+    .shipment-info-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .shipment-product-row{display:grid;grid-template-columns:minmax(0,1fr) auto}
+    .shipment-product-name{min-width:0;overflow-wrap:anywhere}
+    .shipment-product-qty{white-space:nowrap}
+    .shipment-header,.shipment-footer{flex-wrap:wrap}
+    .shipment-footer>div:last-child{display:flex;flex-wrap:wrap;gap:8px;max-width:100%}
+    .shipment-footer>div:last-child .btn{flex:1 1 auto;width:auto}
+    .document-group{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
+    .document-group>div:first-child,.document-name{min-width:0;overflow-wrap:anywhere}
+    .documents .document-actions{width:auto;flex-shrink:0}
+    .document-name{flex-wrap:wrap}
+    .btn,.btn-small,.doc-btn{min-height:44px;height:auto;padding-top:9px;padding-bottom:9px;line-height:1.4;white-space:normal}
+    .icon-btn,.documents .icon-btn,.modal-close,.doc-modal-close{width:44px;height:44px;flex-shrink:0}
+    .breadcrumb a{display:inline-flex;align-items:center;min-height:44px}
+    .customer-link,.product-link{display:inline-flex;align-items:center;min-height:44px;max-width:100%;overflow-wrap:anywhere}
+    .form-control,.status-select{min-width:0;min-height:44px;font-size:16px}
+    textarea,textarea.form-control{height:auto;min-height:100px;font-size:16px;line-height:1.5;padding:12px}
+    .form-group,.selector-info,.notice-box>div:last-child{min-width:0}
+    .form-label,.selector-name,.selector-meta{line-height:1.5;overflow-wrap:anywhere}
+    .check-card,.selector-product{min-height:44px}
+    input[type="checkbox"],input[type="radio"]{width:20px;height:20px;flex-shrink:0}
+    .note-actions,.address-actions{flex-wrap:wrap;gap:8px}
+    .modal-overlay,.doc-modal-overlay{padding:12px}
+    .modal,.shipment-modal-panel,.doc-modal{width:100%;max-width:100%!important;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);min-height:0}
+    .modal-header,.doc-modal-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px;flex-shrink:0}
+    .modal-title-wrap,.doc-modal-title-wrap{min-width:0;gap:8px}
+    .modal-title-wrap>div:last-child,.doc-modal-title-wrap>div:last-child{min-width:0;overflow-wrap:anywhere}
+    .modal-title{font-size:16px;line-height:1.4}
+    .modal-body,.doc-modal-body{padding:14px;min-height:0;overscroll-behavior:contain}
+    .modal-footer,.doc-modal-foot{padding:12px;flex-shrink:0;display:flex;flex-wrap:wrap;gap:8px}
+    .modal-footer .btn,.doc-modal-foot .doc-btn{flex:1 1 120px;min-width:0}
+    .doc-paper{padding:16px;min-width:0}
+    .doc-grid,.inv-grid-2,.ship-row{grid-template-columns:minmax(0,1fr);gap:12px}
+    .inv-summary-section{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-bottom:24px}
+    .inv-totals,.inv-terms,.inv-notes,.doc-total{width:100%;max-width:100%;min-width:0}
+    .doc-box,.inv-card,.doc-value,.kv-row,.detail-row,.tracking-number,.ship-ref-address,.ship-ref-cell,.ship-ref-footer,.doc-footer,.inv-footer{min-width:0;overflow-wrap:anywhere}
+    .kv-row,.detail-row{gap:8px;flex-wrap:wrap}
+    .doc-top{flex-wrap:wrap}
+    .doc-table,.shipment-products-table{display:block;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+    .doc-table th,.doc-table td,.shipment-products-table th,.shipment-products-table td{min-width:65px;line-height:1.5}
+    .table-wrapper{overscroll-behavior-x:contain}
+    .history-message{overflow-wrap:anywhere}
+    .ship-ref-head,.ship-head{flex-wrap:wrap}
+    .ship-ref-logo{letter-spacing:0}
+    .ship-ref-body{padding:14px}
+    .ship-to-box{padding:12px}
+    .tracking-no{letter-spacing:0;overflow-wrap:anywhere}
+    .toast{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:calc(100% - 24px);overflow-wrap:anywhere}
+    .notification-app-icon{flex-shrink:0}
+    .notification-preview-top>div:last-child{min-width:0;overflow-wrap:anywhere}
+}
+@media screen and (max-width:650px){
+    .page{padding:10px}
+    .card-header{grid-template-columns:minmax(0,1fr)}
+    .card-header>.btn,.card-header>.status{justify-self:start;max-width:100%}
+    .order-header,.card-body{padding:14px}
+    .main-grid,.left-column,.right-column{gap:16px}
+    .shipment-body,.shipment-header,.shipment-footer{padding:12px}
+    .shipment-detail-box{padding:12px}
+    .shipment-info-grid{gap:12px}
+    .form-grid{grid-template-columns:minmax(0,1fr)}
+    .history-controls .btn{width:100%}
+    .address-actions .btn,.note-actions .btn{flex:1 1 100px}
+    .tracking-header{padding:12px}
+    .tracking-number{font-size:17px}
+    .ship-ref-head{padding:14px;gap:10px}
+    .ship-ref-title{text-align:left}
+    .ship-ref-address{font-size:17px}
+    .invoice-list-actions,.payment-record-actions,.shipment-doc-actions,.receipt-actions{flex-wrap:wrap}
+}
+@media screen and (max-width:420px){
+    .actions,.shipment-title,.shipment-info-grid{grid-template-columns:minmax(0,1fr)}
+    .shipment-type{justify-self:start}
+    .documents .document-group{grid-template-columns:minmax(0,1fr);gap:8px}
+    .documents .document-actions{justify-self:end}
+    .modal-overlay,.doc-modal-overlay{padding:8px}
+    .modal,.doc-modal{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}
+    .modal-icon{width:32px;height:32px;font-size:17px}
+    .doc-modal-icon{width:30px;height:30px}
+    .modal-body,.doc-modal-body{padding:12px}
+    .doc-paper{padding:12px}
+    .doc-modal-subtitle{font-size:12px}
+    .modal-footer .btn,.doc-modal-foot .doc-btn{flex-basis:100%}
+}
+@media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .modal,.activity-added{animation:none}
+    .btn,button,.toast,.document-group,.invoice-list-card{transition:none}
+}
+</style>
 </head>
 
 

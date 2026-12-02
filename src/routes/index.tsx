@@ -16,5 +16,5 @@ export const Route = createFileRoute("/")({
 
 // The original HTML project is preserved as-is in public/order-details.html.
 function Index() {
-  return <iframe src="/order-details.html" title="Order Details" className="block h-screen w-full border-0" />;
+  return <iframe src="/order-details.html" title="Order Details" className="block h-dvh w-full border-0" />;
 }

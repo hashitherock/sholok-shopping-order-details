@@ -21,6 +21,6 @@
 - [x] Run existing regression tests and check the preview for errors.
 
 # Tablet and mobile optimization
-- [ ] Correct narrow-screen headers, document actions, forms, tables and touch targets without changing the design.
-- [ ] Verify all sections and popups at 768, 600, 480, 425, 390, 375, 360 and 320px, plus desktop regressions.
-- [ ] Run existing regression tests and complete a browser-only mobile save/reload workflow.
+- [x] Correct narrow-screen headers, document actions, forms, tables and touch targets without changing the design.
+- [x] Verify all sections and popups at 768, 600, 480, 425, 390, 375, 360 and 320px, plus desktop regressions.
+- [x] Run existing regression tests and complete a browser-only mobile save/reload workflow.

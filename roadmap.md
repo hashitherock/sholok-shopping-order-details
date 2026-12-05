@@ -24,3 +24,9 @@
 - [x] Correct narrow-screen headers, document actions, forms, tables and touch targets without changing the design.
 - [x] Verify all sections and popups at 768, 600, 480, 425, 390, 375, 360 and 320px, plus desktop regressions.
 - [x] Run existing regression tests and complete a browser-only mobile save/reload workflow.
+
+# Final functional quality assurance
+- [ ] Audit structure, controls, assets, keyboard behavior and printing.
+- [ ] Exercise saves, validation, history queries and reload preservation end to end.
+- [ ] Check every requested desktop, laptop, tablet and mobile width with populated dialogs.
+- [ ] Fix discovered issues, add regression coverage and rerun affected checks.

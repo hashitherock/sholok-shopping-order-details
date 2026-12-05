@@ -1715,7 +1715,18 @@ textarea:focus {
 .doc-divider{border:0;border-top:1px solid #e5e7eb;margin:20px 0}.doc-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.doc-box{border:1px solid #e5e7eb;border-radius:8px;padding:12px}.doc-label{font-size:11px;text-transform:uppercase;color:#64748b;font-weight:800;margin-bottom:6px}.doc-value{font-size:13px;line-height:1.6}.doc-table{width:100%;border-collapse:collapse;margin-top:15px}.doc-table th{background:#f8fafc;padding:9px;border-bottom:1px solid #dbe1e8;font-size:11px;text-align:left;color:#64748b;text-transform:uppercase}.doc-table td{padding:10px 9px;border-bottom:1px solid #edf0f4;font-size:12px}.doc-table th:last-child,.doc-table td:last-child{text-align:right}.doc-footer{margin-top:22px;padding-top:12px;border-top:1px solid #e5e7eb;font-size:13px;color:#64748b;line-height:1.6}.doc-total{width:270px;margin:15px 0 0 auto}.doc-total-row{display:flex;justify-content:space-between;padding:5px 0;font-size:12px;color:#64748b}.doc-total-row.grand{border-top:1px solid #dbe1e8;margin-top:5px;padding-top:9px;color:#172033;font-size:14px;font-weight:900}
 .shipping-label-preview{max-width:650px;margin:auto;background:#fff;border:2px solid #ccc;padding:24px}.ship-head{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #ccc;padding-bottom:15px}.ship-logo{font-size:24px;font-weight:900;color:#2563eb}.ship-title{font-size:16px;font-weight:900}.ship-section{padding:16px 0;border-bottom:1px solid #cbd5e1}.ship-label{font-size:13px;color:#64748b;text-transform:uppercase;font-weight:800;margin-bottom:5px}.ship-customer-name{font-size:17px;font-weight:800;line-height:1.5}.ship-phone{font-size:15px;color:#475569;margin-top:5px}.ship-row{display:grid;grid-template-columns:1fr 1fr;gap:15px}.tracking-box{margin-top:16px;border:2px dashed #111827;padding:13px;text-align:center}.tracking-no{font-size:18px;font-weight:900;letter-spacing:1px}.fake-barcode{height:52px;width:85%;margin:14px auto 5px;background:repeating-linear-gradient(90deg,#111 0 2px,#fff 2px 5px,#111 5px 6px,#fff 6px 9px)}.payment-summary{margin-top:15px;border:1px solid #e5e7eb;border-radius:8px;padding:12px}.pay-row{display:flex;justify-content:space-between;padding:6px 0;font-size:12px}.pay-row.total{border-top:1px solid #e5e7eb;margin-top:5px;padding-top:10px;font-size:14px;font-weight:900}
 @media(max-width:650px){.doc-modal-overlay{padding:8px}.doc-modal-body{padding:10px}.doc-paper{padding:18px}.doc-top{flex-direction:column}.doc-heading{text-align:left}.doc-grid,.ship-row{grid-template-columns:1fr}.doc-total{width:100%}.shipping-label-preview{padding:18px}}
-@media print{body>*:not(#orderDocumentModal){display:none!important}.doc-modal-overlay{display:block!important;position:static;background:#fff;padding:0}.doc-modal{max-height:none;box-shadow:none;width:100%;border:0}.doc-modal-head,.doc-modal-foot{display:none!important}.doc-modal-body{padding:0;background:#fff;overflow:visible}.doc-paper,.shipping-label-preview{box-shadow:none;max-width:none}}
+@media print{
+    html,body{overflow:visible!important}
+    body:has(#orderDocumentModal.show)>*:not(#orderDocumentModal){display:none!important}
+    .doc-modal-overlay.show{display:block!important;position:static;background:var(--white);padding:0}
+    .doc-modal{max-height:none;overflow:visible;box-shadow:none;width:100%;border:0}
+    .doc-modal-head,.doc-modal-foot{display:none!important}
+    .doc-modal-body{padding:0;background:var(--white);overflow:visible}
+    .doc-paper,.shipping-label-preview{box-shadow:none;max-width:none}
+    .main-grid,.right-column{display:block}
+    .table-wrapper{overflow:visible}
+    .products-table,.notification-history-table{min-width:0;width:100%}
+}
 </style>
 
 <style>
@@ -4942,6 +4953,11 @@ function deliveryAddressText(address) {
     return [address.addressLine, address.area ? "Area: " + address.area : "", address.city ? "City / District: " + address.city : "", address.division ? "Division: " + address.division : "", address.label ? "Label: " + address.label : ""].filter(Boolean).join(", ");
 }
 
+function deliveryRecipientDocumentHtml() {
+    const address = getStoredDeliveryAddress();
+    return address.recipient !== orderDocumentData.customer ? 'Recipient: ' + escapeHtml(address.recipient) + '<br>' : '';
+}
+
 function deliveryAddressDocumentHtml(address) {
     return escapeHtml(deliveryAddressText(address)).replace(/, City \/ District:/g, ", <br>City / District:").replace(/, Label:/g, ", <br>Label:");
 }
@@ -5316,9 +5332,33 @@ function openProductDetails(event) {
    ========================================================= */
 
 function updateShipmentCounts() {
-    const container=document.querySelector('.shipments');
-    const subtitle=container?.closest('.card')?.querySelector('.card-subtitle');
-    if(subtitle) subtitle.textContent=orderDocumentData.shipments.length+' Shipments created for this Order';
+    const count = orderDocumentData.shipments.length;
+    const container = document.querySelector('.shipments');
+    const subtitle = container?.closest('.card')?.querySelector('.card-subtitle');
+    if (subtitle) subtitle.textContent = count + ' Shipments created for this Order';
+    const headerCount = document.querySelector('.header-meta .meta:nth-child(3) .meta-value');
+    if (headerCount) headerCount.textContent = count + ' Shipments';
+    const documents = document.querySelector('.documents');
+    const documentCount = documents?.closest('.card')?.querySelector('.card-header .status');
+    if (documentCount) documentCount.textContent = count + ' Shipments · ' + getPaymentReceipts().length + ' Payment Records';
+    const summaries = [
+        count + ' Packing Slips — 1 per Shipment',
+        count + ' Shipping Labels — 1 per Shipment',
+        count + ' Invoices — ' + orderDocumentData.shipments.map(shipment => shipment.source).join(', '),
+        '1 customer payment record + ' + count + ' fulfillment records'
+    ];
+    documents?.querySelectorAll('.document-meta').forEach((element, index) => {
+        if (summaries[index]) element.textContent = summaries[index];
+    });
+    documents?.querySelectorAll('[onclick="openOrderInvoicesList()"], [onclick="printAllOrderInvoices()"]')
+        .forEach(button => button.title = button.getAttribute('onclick') === 'openOrderInvoicesList()' ? 'View all order invoices' : 'Print all order invoices');
+}
+
+function shipmentProductsHtml(products) {
+    return '<div class="shipment-products-title">PRODUCTS IN THIS SHIPMENT</div>' + products.map(product =>
+        '<div class="shipment-product-row"><a href="#product-' + escapeHtml(product.sku) + '" onclick="openProductDetails(event)" class="shipment-product-name product-link">' +
+        escapeHtml(product.name) + '</a><span class="shipment-product-qty">Qty: ' + Number(product.qty) + '</span></div>'
+    ).join('');
 }
 function updateShipmentProductAvailability() {
     const assigned = new Set(orderDocumentData.shipments.flatMap(shipment => (shipment.products || []).map(product => product.name)));
@@ -5416,7 +5456,7 @@ function createShipment() {
     values.forEach((el,i)=>{ if(replacements[i]!==undefined) el.textContent=replacements[i]; });
     const productsBox=card.querySelector('.shipment-products');
     if(productsBox){
-        productsBox.innerHTML='<div class="shipment-products-title">PRODUCTS IN THIS SHIPMENT</div>'+products.map(p=>'<div class="shipment-product-row"><span class="shipment-product-name">'+escapeHtml(p.name)+'</span><span class="shipment-product-qty">Qty: '+Number(p.qty||1)+'</span></div>').join('');
+        productsBox.innerHTML = shipmentProductsHtml(products);
     }
     const footer=card.querySelector('.shipment-tracking'); if(footer) footer.innerHTML='Shipment created · <strong>'+escapeHtml(source)+'</strong>';
     container.appendChild(card);
@@ -5808,19 +5848,19 @@ function restoreSavedOrderState(){
        card=template.cloneNode(true); card.setAttribute('data-shipment-id',sh.id);
        const idEl=card.querySelector('.shipment-id');if(idEl)idEl.textContent='Shipment #'+sh.id;
        const typeEl=card.querySelector('.shipment-type');if(typeEl)typeEl.textContent=sh.type || 'Saved Shipment';
-       const productBox=card.querySelector('.shipment-products');if(productBox)productBox.innerHTML='<div class="shipment-products-title">PRODUCTS IN THIS SHIPMENT</div>'+(sh.products||[]).map(p=>'<div class="shipment-product-row"><span class="shipment-product-name">'+escapeHtml(p.name)+'</span><span class="shipment-product-qty">Qty: '+Number(p.qty||1)+'</span></div>').join('');
+       
        container.appendChild(card);
      }
      if(card){
        const typeEl=card.querySelector('.shipment-type');if(typeEl && sh.type)typeEl.textContent=sh.type;
-       const productBox=card.querySelector('.shipment-products');if(productBox)productBox.innerHTML='<div class="shipment-products-title">PRODUCTS IN THIS SHIPMENT</div>'+sh.products.map(p=>'<div class="shipment-product-row"><span class="shipment-product-name">'+escapeHtml(p.name)+'</span><span class="shipment-product-qty">Qty: '+Number(p.qty)+'</span></div>').join('');
+       const productBox=card.querySelector('.shipment-products');if(productBox)productBox.innerHTML=shipmentProductsHtml(sh.products);
        card.setAttribute('data-shipment-status',sh.status||'Preparing');
        const idEl=card.querySelector('.shipment-id');if(idEl)idEl.textContent='Shipment #'+sh.id;
        const badge=card.querySelector('.shipment-status-badge');if(badge){badge.className='shipment-status-badge status status-'+statusClass(sh.status||'Preparing');badge.textContent=sh.status||'Preparing';badge.setAttribute('data-status',sh.status||'Preparing');}
        const vals=card.querySelectorAll('.shipment-info-value');const data=[sh.source||'Pending',sh.weight||'Pending',sh.packages||'1 Package','৳'+Number(sh.deliveryCharge||0).toLocaleString(),sh.courier||'Pending',sh.tracking||'Not Assigned',sh.dispatchDate||'Pending',sh.eta||'To be confirmed'];vals.forEach((el,i)=>{if(data[i]!==undefined)el.textContent=data[i]});
      }
    });
-   const count=document.querySelector('.shipments-card .card-subtitle, .shipments-section .card-subtitle');if(count)count.textContent=orderDocumentData.shipments.length+' Shipments created for this Order';
+   updateShipmentCounts();
  }
  const pay=readBrowserValue(ORDER_STATE_STORAGE_KEY+'_payment',null);
  if(pay && PAYMENT_STATUSES.includes(pay.status) && Number.isFinite(pay.amount) && pay.amount >= 0) {
@@ -5866,10 +5906,12 @@ document.addEventListener("DOMContentLoaded", function() {
 /* Keep keyboard focus inside the topmost dialog and restore it on close. */
 const modalFocusReturns = new Map();
 function openModalElements() {
-    return Array.from(document.querySelectorAll('.modal-overlay.active, .doc-modal-overlay.show'));
+    return Array.from(document.querySelectorAll('.modal-overlay.active, .doc-modal-overlay.show'))
+        .sort((a, b) => Number(getComputedStyle(a).zIndex) - Number(getComputedStyle(b).zIndex));
 }
 function modalFocusableElements(modal) {
-    return Array.from(modal.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+    return Array.from(modal.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+        .filter(control => control.getClientRects().length && getComputedStyle(control).visibility !== 'hidden');
 }
 function closeTopModal(modal) {
     const closeActions = {
@@ -5962,7 +6004,7 @@ function openShipmentDetailsModal(id){
     document.getElementById('shipmentDetailsBody').innerHTML=`
       <div class="shipment-detail-grid">
         <div class="shipment-detail-box"><h4>Shipment Information</h4><div class="detail-row"><span>Shipment ID</span><strong>${escapeHtml(s.id)}</strong></div><div class="detail-row"><span>Order ID</span><strong>${orderDocumentData.orderId}</strong></div><div class="detail-row"><span>Fulfillment</span><strong>${escapeHtml(s.source)}</strong></div><div class="detail-row"><span>Status</span><strong>${escapeHtml(s.status)}</strong></div><div class="detail-row"><span>Tracking Number</span><strong>${escapeHtml(s.tracking)}</strong></div></div>
-        <div class="shipment-detail-box"><h4>Delivery Information</h4><div class="detail-row"><span>Customer</span><strong>${orderDocumentData.customer}</strong></div><div class="detail-row"><span>Mobile</span><strong>${orderDocumentData.phone}</strong></div><div class="detail-row"><span>Customer Address</span><strong>${deliveryAddressDocumentHtml(getStoredDeliveryAddress())}</strong></div><div class="detail-row"><span>Courier</span><strong>${escapeHtml(s.courier||'Pending')}</strong></div><div class="detail-row"><span>ETA</span><strong>${escapeHtml(s.eta||'Pending')}</strong></div>${s.deliveryInstructions?`<div class="detail-row"><span>Delivery Instructions</span><strong>${escapeHtml(s.deliveryInstructions)}</strong></div>`:''}</div>
+        <div class="shipment-detail-box"><h4>Delivery Information</h4><div class="detail-row"><span>Recipient</span><strong>${escapeHtml(getStoredDeliveryAddress().recipient)}</strong></div><div class="detail-row"><span>Mobile</span><strong>${escapeHtml(getStoredDeliveryAddress().mobile)}</strong></div><div class="detail-row"><span>Customer Address</span><strong>${deliveryAddressDocumentHtml(getStoredDeliveryAddress())}</strong></div><div class="detail-row"><span>Courier</span><strong>${escapeHtml(s.courier||'Pending')}</strong></div><div class="detail-row"><span>ETA</span><strong>${escapeHtml(s.eta||'Pending')}</strong></div>${s.deliveryInstructions?`<div class="detail-row"><span>Delivery Instructions</span><strong>${escapeHtml(s.deliveryInstructions)}</strong></div>`:''}</div>
       </div>
       <div class="shipment-detail-box"><h4>Shipment Products</h4><table class="shipment-products-table"><thead><tr><th>#</th><th>Product / SKU</th><th>Variant</th><th>Qty</th><th>Unit Price</th><th>Total</th></tr></thead><tbody>${productRows}</tbody></table><div class="detail-row"><span>Product Subtotal</span><strong>${money(total)}</strong></div><div class="detail-row"><span>Delivery Charge</span><strong>${money(s.deliveryCharge)}</strong></div><div class="detail-row"><span>Shipment Total</span><strong>${money(total+s.deliveryCharge)}</strong></div></div>
       <div class="shipment-detail-grid" style="margin-top:14px"><div class="shipment-detail-box"><h4>Fulfillment</h4><div class="detail-row"><span>Source</span><strong>${escapeHtml(s.source)}</strong></div><div class="detail-row"><span>Weight</span><strong>${escapeHtml(s.weight||'—')}</strong></div><div class="detail-row"><span>Packages</span><strong>${escapeHtml(s.packages||'—')}</strong></div></div><div class="shipment-detail-box"><h4>Documents</h4><div class="detail-row"><span>Packing Slip</span><strong>Available</strong></div><div class="detail-row"><span>Shipping Label</span><strong>Available</strong></div><div class="detail-row"><span>Payment Receipt</span><strong>Fulfillment Receipt</strong></div></div></div>`;
@@ -5991,26 +6033,41 @@ function openShipmentTrackingModal(id){
 function closeShipmentTrackingModal(){document.getElementById('shipmentTrackingModal').classList.remove('active');document.body.style.overflow='';}
 function closeShipmentTrackingOverlay(e){if(e.target.id==='shipmentTrackingModal')closeShipmentTrackingModal();}
 
-function buildReceiptCard(receipt){return `<div class="payment-receipt-card"><div><div class="receipt-title">${receipt.title}</div><div class="receipt-meta">${receipt.subtitle}</div></div><div class="receipt-actions"><button class="doc-btn secondary" type="button" onclick="openPaymentReceipt('${receipt.id}')">View</button><button class="doc-btn primary" type="button" onclick="printPaymentReceipt('${receipt.id}')">Print</button></div></div>`}
+function buildReceiptCard(receipt){return `<div class="payment-receipt-card"><div><div class="receipt-title">${escapeHtml(receipt.title)}</div><div class="receipt-meta">${escapeHtml(receipt.subtitle)}</div></div><div class="receipt-actions"><button class="doc-btn secondary" type="button" onclick="openPaymentReceipt('${receipt.id}')">View</button><button class="doc-btn primary" type="button" onclick="printPaymentReceipt('${receipt.id}')">Print</button></div></div>`}
 function getCurrentPaymentStatus() {
     const status = document.getElementById('paymentStatusBadge')?.textContent.trim();
     return PAYMENT_STATUSES.includes(status) ? status : 'Pending';
 }
-function getPaymentReceipts(){
- return [
-  {id:'customer',title:'Customer Payment Record',subtitle:'Order-level · Payment '+getCurrentPaymentStatus().toLowerCase()+' · #'+orderDocumentData.orderId},
-  {id:'sholok',title:'Sholok Owned — Fulfillment Payment Record',subtitle:'Shipment #SHP-20260820-00453-1 · Sholok Warehouse #01 · Payment pending'},
-  {id:'abc',title:'ABC Fashion — Vendor Payment Record',subtitle:'Shipment #SHP-20260820-00453-2 · ABC Fashion · Payment pending'},
-  {id:'tech',title:'Tech World — Vendor Payment Record',subtitle:'Shipment #SHP-20260820-00453-3 · Tech World · Payment pending'}
- ];
+const FULFILLMENT_RECEIPT_IDS = {
+    sholok: 'SHP-20260820-00453-1',
+    abc: 'SHP-20260820-00453-2',
+    tech: 'SHP-20260820-00453-3'
+};
+function getPaymentReceipts() {
+    const titles = {
+        sholok: 'Sholok Owned — Fulfillment Payment Record',
+        abc: 'ABC Fashion — Vendor Payment Record',
+        tech: 'Tech World — Vendor Payment Record'
+    };
+    return [
+        {id:'customer', title:'Customer Payment Record', subtitle:'Order-level · Payment ' + getCurrentPaymentStatus().toLowerCase() + ' · #' + orderDocumentData.orderId},
+        ...orderDocumentData.shipments.map(shipment => {
+            const id = Object.keys(FULFILLMENT_RECEIPT_IDS).find(key => FULFILLMENT_RECEIPT_IDS[key] === shipment.id) || shipment.id;
+            return {id, title:titles[id] || shipment.source + ' — Fulfillment Payment Record', subtitle:'Shipment #' + shipment.id + ' · ' + shipment.source + ' · Payment pending'};
+        })
+    ];
 }
 function openPaymentReceiptList(){
  const modal=document.getElementById('orderDocumentModal'),body=document.getElementById('orderDocBody'),title=document.getElementById('orderDocTitle'),icon=document.getElementById('orderDocIcon');
  currentOrderDocumentType='payment-list'; currentShipmentDocumentId=null; icon.textContent='💳'; title.textContent='Payment Records';
- body.innerHTML='<div class="payment-receipt-list">'+getPaymentReceipts().map(buildReceiptCard).join('')+'<div class="document-rule"><strong>Receipt Rule:</strong> 1 Customer Payment Record + 3 Fulfillment Records. Each fulfillment receipt contains only that party’s shipment products and financial details.</div></div>'; modal.classList.add('show'); document.body.style.overflow='hidden';
+ body.innerHTML='<div class="payment-receipt-list">'+getPaymentReceipts().map(buildReceiptCard).join('')+'<div class="document-rule"><strong>Receipt Rule:</strong> 1 Customer Payment Record + '+orderDocumentData.shipments.length+' Fulfillment Records. Each fulfillment receipt contains only that party’s shipment products and financial details.</div></div>'; modal.classList.add('show'); document.body.style.overflow='hidden';
 }
-function getReceiptProducts(id){ if(id==='customer') return orderDocumentData.products; const map={sholok:'SHP-20260820-00453-1',abc:'SHP-20260820-00453-2',tech:'SHP-20260820-00453-3'}; const s=getShipmentById(map[id]); return s?s.products:[]; }
-function getReceiptShipment(id){const map={sholok:'SHP-20260820-00453-1',abc:'SHP-20260820-00453-2',tech:'SHP-20260820-00453-3'}; return map[id]?getShipmentById(map[id]):null;}
+function getReceiptShipment(id) {
+    return getShipmentById(FULFILLMENT_RECEIPT_IDS[id] || id) || null;
+}
+function getReceiptProducts(id) {
+    return id === 'customer' ? orderDocumentData.products : getReceiptShipment(id)?.products || [];
+}
 
 /* Payment Records */
 function buildReceiptDocument(id){
@@ -6099,7 +6156,7 @@ function buildReceiptDocument(id){
                         <strong>${orderDocumentData.customer}</strong><br>
                         Customer ID: ${orderDocumentData.customerId || 'Not provided'}<br>
                         Email: ${orderDocumentData.email}<br>
-                        Phone: ${orderDocumentData.phone}<br>
+                        ${deliveryRecipientDocumentHtml()}Phone: ${escapeHtml(getStoredDeliveryAddress().mobile)}<br>
                         Address: ${deliveryAddressDocumentHtml(getStoredDeliveryAddress())}
                     </div>
                 </div>
@@ -6320,25 +6377,9 @@ function getShipmentById(id){
     return orderDocumentData.shipments.find(s => s.id === id);
 }
 
-function openOrderDocument(type){
-    currentOrderDocumentType = type;
-    currentShipmentDocumentId = null;
-
-    const modal = document.getElementById("orderDocumentModal");
-    const body = document.getElementById("orderDocBody");
-    const title = document.getElementById("orderDocTitle");
-    const icon = document.getElementById("orderDocIcon");
-
-    if(type === "payment"){
-        openPaymentReceiptList();
-        return;
-    } else {
-        openShipmentDocumentList(type);
-        return;
-    }
-
-    modal.classList.add("show");
-    document.body.style.overflow = "hidden";
+function openOrderDocument(type) {
+    if (type === 'payment') openPaymentReceiptList();
+    else openShipmentDocumentList(type);
 }
 
 function openShipmentDocumentList(type){
@@ -6455,7 +6496,7 @@ function buildPackingSlip(shipment){
                     <div class="doc-label">Customer Details</div>
                     <div class="doc-value">
                         <strong>${orderDocumentData.customer}</strong><br>
-                        Phone: ${orderDocumentData.phone}<br>
+                        ${deliveryRecipientDocumentHtml()}Phone: ${escapeHtml(getStoredDeliveryAddress().mobile)}<br>
                         Address: ${deliveryAddressDocumentHtml(getStoredDeliveryAddress())}
                     </div>
                 </div>
@@ -6499,12 +6540,12 @@ function buildShippingLabel(shipment){
             <div class="ship-section">
                 <div class="ship-label">Customer Details</div>
                 <div class="ship-customer-name">
-                    ${orderDocumentData.customer}
+                    ${escapeHtml(getStoredDeliveryAddress().recipient)}
                 </div>
 				<div class="ship-address">
                     Address: ${deliveryAddressDocumentHtml(getStoredDeliveryAddress())}
                 </div>
-                <div class="ship-phone">📞 ${orderDocumentData.phone}</div>
+                <div class="ship-phone">📞 ${escapeHtml(getStoredDeliveryAddress().mobile)}</div>
             </div>
 
             <div class="ship-section">
@@ -6594,8 +6635,8 @@ function buildVendorInvoice(shipment, index){
                         <p><strong>${orderDocumentData.customer}</strong></p>
                         <p>Customer ID: ${orderDocumentData.customerId}</p>
                         <p>Address: ${deliveryAddressDocumentHtml(getStoredDeliveryAddress())}</p>
-                        <p>Dhaka, Bangladesh</p>
-                        <p>Phone: ${orderDocumentData.phone}</p>
+                        <p>${escapeHtml(getStoredDeliveryAddress().city)}, Bangladesh</p>
+                        <p>${deliveryRecipientDocumentHtml()}Phone: ${escapeHtml(getStoredDeliveryAddress().mobile)}</p>
                     </div>
                 </div>
                 <div class="inv-card">
@@ -6749,8 +6790,8 @@ function buildOrderInvoice(){
 						<p><strong>${orderDocumentData.customer}</strong></p>
 						<p>Customer ID: ${orderDocumentData.customerId || 'Not provided'}</p>
 						<p>Address: ${deliveryAddressDocumentHtml(getStoredDeliveryAddress())}</p>
-						<p>Dhaka, Bangladesh</p>
-						<p>Phone: ${orderDocumentData.phone}</p>
+						<p>${escapeHtml(getStoredDeliveryAddress().city)}, Bangladesh</p>
+						<p>${deliveryRecipientDocumentHtml()}Phone: ${escapeHtml(getStoredDeliveryAddress().mobile)}</p>
 					</div>
 				</div>
 

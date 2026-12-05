@@ -9,7 +9,7 @@ function initialize() {
   document.write(html.replace(/<script>[\s\S]*?<\/script>/g, ""));
   document.close();
   // Execute the actual uploaded scripts, with their original DOM and shared scope.
-  return new Function(`${scripts}\ndocument.getElementById('deliveryDivision').onchange = updateDeliveryCities;\ndocument.getElementById('deliveryCity').onchange = updateDeliveryAreas;\n['deliveryArea','deliveryLabelOffice','deliveryLabelHome'].forEach(id => { document.getElementById(id).onchange = previewDeliveryAddress; });\nreturn { restoreSavedOrderState, getNotificationHistory, getStoredDeliveryAddress, saveDeliveryAddress, openNotificationComposer, trackingEvents, readOrderState, setStoredDeliveryAddress, savePaymentStatus, getCurrentPaymentStatus, openOrdersList, openCustomerDetails, openProductDetails, openOrderCancellation, openShipmentModal, createShipment, orderDocumentData, validateFields, queryNotificationHistory, resetNotificationHistoryControls, renderNotificationHistory, sendCustomerNotification, addNote, clearOrderNote, initializeOrderForms, resetOrderForm, openDeliveryAddressModal, saveOrderStatus, openOrderStatusModal };`)() as {
+  return new Function(`${scripts}\ndocument.getElementById('deliveryDivision').onchange = updateDeliveryCities;\ndocument.getElementById('deliveryCity').onchange = updateDeliveryAreas;\n['deliveryArea','deliveryLabelOffice','deliveryLabelHome'].forEach(id => { document.getElementById(id).onchange = previewDeliveryAddress; });\nreturn { restoreSavedOrderState, getNotificationHistory, getStoredDeliveryAddress, saveDeliveryAddress, openNotificationComposer, trackingEvents, readOrderState, setStoredDeliveryAddress, savePaymentStatus, getCurrentPaymentStatus, openOrdersList, openCustomerDetails, openProductDetails, openOrderCancellation, openShipmentModal, createShipment, orderDocumentData, validateFields, queryNotificationHistory, resetNotificationHistoryControls, renderNotificationHistory, sendCustomerNotification, addNote, clearOrderNote, initializeOrderForms, resetOrderForm, openDeliveryAddressModal, saveOrderStatus, openOrderStatusModal, getPaymentReceipts, getReceiptProducts, getReceiptShipment };`)() as {
     restoreSavedOrderState: () => void;
     getNotificationHistory: () => unknown[];
     getStoredDeliveryAddress: () => Record<string, string>;
@@ -39,6 +39,9 @@ function initialize() {
     openDeliveryAddressModal: () => void;
     saveOrderStatus: () => void;
     openOrderStatusModal: () => void;
+    getPaymentReceipts: () => Array<{ id: string }>;
+    getReceiptProducts: (id: string) => Array<{ name: string; qty: number; price: number }>;
+    getReceiptShipment: (id: string) => Record<string, unknown> | null;
   };
 }
 
@@ -373,5 +376,55 @@ describe("Uploaded order JavaScript regressions", () => {
     expect((document.getElementById("deliveryCity") as HTMLSelectElement).value).toBe("Dhaka");
     expect((document.getElementById("deliveryArea") as HTMLSelectElement).value).toBe("Khilgaon");
     expect(localStorage.getItem("sholok_delivery_address")).toBeNull();
+  });
+
+  it("keeps the original customer and fulfillment receipt identifiers available", () => {
+    const app = initialize();
+    expect(app.getPaymentReceipts().map(receipt => receipt.id)).toEqual(["customer", "sholok", "abc", "tech"]);
+    expect(app.getReceiptShipment("tech")?.["id"]).toBe("SHP-20260820-00453-3");
+    expect(app.getReceiptProducts("tech")).toEqual([{ name: "Wireless Earbuds", sku: "EAR-200-106", variant: "Black", qty: 1, price: 650 }]);
+  });
+
+  it("includes added shipments in receipts without mixing their product data", () => {
+    const app = initialize();
+    const original = app.orderDocumentData.shipments[2];
+    if (!original) throw new Error("Tech shipment missing");
+    app.orderDocumentData.shipments.push({ ...original, id: "SHP-20260820-00453-4" });
+    expect(app.getPaymentReceipts().map(receipt => receipt.id)).toEqual(["customer", "sholok", "abc", "tech", "SHP-20260820-00453-4"]);
+    expect(app.getReceiptProducts("SHP-20260820-00453-4").map(product => product.name)).toEqual(["Wireless Earbuds"]);
+    expect(app.getReceiptProducts("customer")).toHaveLength(8);
+    expect(app.getReceiptShipment("unknown")).toBeNull();
+  });
+
+  it("preserves saved shipment product data across repeated restoration", () => {
+    const app = initialize();
+    const shipments = app.orderDocumentData.shipments;
+    localStorage.setItem("sholok_order_state_#SHL-20260820-00453", JSON.stringify({ orderStatus: "Processing", shipments }));
+    app.restoreSavedOrderState();
+    app.restoreSavedOrderState();
+    expect(app.orderDocumentData.shipments).toEqual(shipments);
+    expect(app.getReceiptProducts("customer").reduce((sum, product) => sum + product.qty * product.price, 0)).toBe(9520);
+  });
+
+  it("rejects paid status before the order or all shipments are delivered", () => {
+    const app = initialize();
+    setField("paymentStatusSelect", "Paid");
+    setField("paymentAmount", "9770");
+    app.savePaymentStatus();
+    expect(localStorage.getItem("sholok_order_state_#SHL-20260820-00453_payment")).toBeNull();
+    expect(app.getCurrentPaymentStatus()).toBe("Pending");
+  });
+
+  it("records the full order total after delivery is completed", () => {
+    const app = initialize();
+    app.openOrderStatusModal();
+    setField("orderStatusSelect", "Processing");
+    app.saveOrderStatus();
+    setField("orderStatusSelect", "Delivered");
+    app.saveOrderStatus();
+    setField("paymentStatusSelect", "Paid");
+    setField("paymentAmount", "9770");
+    app.savePaymentStatus();
+    expect(JSON.parse(localStorage.getItem("sholok_order_state_#SHL-20260820-00453_payment") ?? "null")).toMatchObject({ status: "Paid", amount: 9770 });
   });
 });
